@@ -425,10 +425,20 @@ export class Editor {
     if (this.selected) {
       const r = this.selected.getBoundingClientRect();
       this.measure.textContent = `${round(r.width)} × ${round(r.height)} px`;
-      const reason = unsupported(this.selected);
+      const widthReason = unsupported(this.selected, "width");
+      const heightReason = unsupported(this.selected, "height");
       this.outline
         .querySelectorAll<HTMLElement>(".handle[data-axis]")
-        .forEach((h) => (h.hidden = !!reason || this.paused));
+        .forEach(
+          (h) =>
+            (h.hidden =
+              this.paused ||
+              !!(h.dataset.axis === "both"
+                ? widthReason || heightReason
+                : h.dataset.axis === "width"
+                  ? widthReason
+                  : heightReason)),
+        );
       this.outline.querySelector<HTMLElement>(".move")!.hidden =
         !!this.reorderReason() || this.paused;
     }
@@ -556,7 +566,9 @@ export class Editor {
       scope,
       text("p", t("queryHashHelp"), "hint"),
     );
-    const reason = unsupported(el);
+    const widthReason = unsupported(el, "width");
+    const heightReason = unsupported(el, "height");
+    const reason = widthReason && heightReason;
     if (reason) this.body.append(text("div", reason, "notice"));
     for (const [axis, name] of [
       ["width", t("width")],
@@ -574,14 +586,14 @@ export class Editor {
       input.id = id;
       input.value = String(Math.round(r[axis]));
       input.setAttribute("aria-label", name);
-      input.disabled = !!reason;
+      input.disabled = !!(axis === "width" ? widthReason : heightReason);
       const apply = button(t("apply"), () =>
         this.run(async () => {
           input.blur();
           await this.resize(el, axis, Number(input.value));
         }),
       );
-      apply.disabled = !!reason;
+      apply.disabled = input.disabled;
       apply.setAttribute("aria-label", t("applyDimension", name));
       input.addEventListener("keydown", (e) => {
         if (e.key === "Enter") {
@@ -594,7 +606,15 @@ export class Editor {
     }
     this.body.append(
       text("div", `min-width ${s.minWidth} / max-width ${s.maxWidth}`, "meta"),
-      ...(!reason ? [text("p", t("resizeHelp"), "hint")] : []),
+      ...(!reason
+        ? [
+            text(
+              "p",
+              t(heightReason ? "resizeWidthHelp" : "resizeHelp"),
+              "hint",
+            ),
+          ]
+        : []),
     );
     if (this.pendingPlans) {
       this.renderPlan();
@@ -765,25 +785,14 @@ export class Editor {
             ];
             const oldScroll = document.documentElement.scrollWidth;
             this.api.preview(all);
-            const parent = selected.parentElement!,
-              ps = getComputedStyle(parent),
-              s = getComputedStyle(selected);
-            const available =
-              parent.clientWidth -
-              px(ps.paddingLeft) -
-              px(ps.paddingRight) -
-              px(s.marginLeft) -
-              px(s.marginRight);
             const error = plans
               .map((plan) =>
                 validateResize(
                   selected,
                   {
                     ...plan,
-                    expected:
-                      plan.axis === "width"
-                        ? Math.min(plan.requested, Math.max(24, available))
-                        : plan.requested,
+                    expected: resizePlan(selected, plan.axis, plan.requested)
+                      .expected,
                   },
                   oldScroll,
                 ),
@@ -899,6 +908,7 @@ export class Editor {
         revision: this.api.state().revision,
       };
       handle.setPointerCapture(e.pointerId);
+      this.host.dataset.resizing = axis;
     } catch (error) {
       this.notify((error as Error).message);
     }
@@ -984,6 +994,7 @@ export class Editor {
     if (this.dragging) {
       const d = this.dragging;
       this.dragging = null;
+      delete this.host.dataset.resizing;
       try {
         d.handle.releasePointerCapture(d.pointerId);
       } catch {}
@@ -1061,6 +1072,7 @@ export class Editor {
     this.pointerFrame = 0;
     this.lastPointer = null;
     const dragging = !!this.dragging || !!this.moving;
+    delete this.host.dataset.resizing;
     for (const d of [this.dragging, this.moving])
       if (d)
         try {

@@ -165,7 +165,10 @@ export function extraSize(el: HTMLElement, axis: "width" | "height"): number {
         px(s.borderTopWidth) +
         px(s.borderBottomWidth);
 }
-export function unsupported(el: HTMLElement): string | undefined {
+export function unsupported(
+  el: HTMLElement,
+  axis?: "width" | "height",
+): string | undefined {
   if (
     el === document.body ||
     el === document.documentElement ||
@@ -186,7 +189,7 @@ export function unsupported(el: HTMLElement): string | undefined {
   const s = getComputedStyle(el),
     p = el.parentElement && getComputedStyle(el.parentElement);
   if (
-    ["absolute", "fixed"].includes(s.position) ||
+    (["absolute", "fixed"].includes(s.position) && axis !== "width") ||
     ["inline", "contents", "none"].includes(s.display) ||
     s.display.startsWith("table") ||
     s.display.includes("grid") ||
@@ -195,13 +198,19 @@ export function unsupported(el: HTMLElement): string | undefined {
     return t("unsupportedLayout");
   if (
     p?.display.includes("flex") &&
-    (p.flexDirection !== "row" || p.flexWrap !== "nowrap")
+    (p.flexDirection !== "row" || p.flexWrap !== "nowrap") &&
+    !(
+      axis === "width" &&
+      (["absolute", "fixed"].includes(s.position) ||
+        (p.flexDirection === "column" && p.flexWrap === "nowrap"))
+    )
   )
     return t("unsupportedFlex");
   for (let node: HTMLElement | null = el; node; node = node.parentElement) {
     const c = getComputedStyle(node);
     if (
-      c.transform !== "none" ||
+      (c.transform !== "none" &&
+        !new DOMMatrixReadOnly(c.transform).isIdentity) ||
       c.writingMode !== "horizontal-tb" ||
       c.direction !== "ltr" ||
       (c.zoom !== "normal" && c.zoom !== "1")
@@ -231,7 +240,7 @@ export function resizePlan(
   axis: "width" | "height",
   desired: number,
 ): ResizePlan {
-  const reason = unsupported(el);
+  const reason = unsupported(el, axis);
   if (reason) throw new Error(reason);
   if (!Number.isFinite(desired) || desired < 24 || desired > 20000)
     throw new Error(t("invalidDimensions"));
@@ -240,11 +249,16 @@ export function resizePlan(
     ps = getComputedStyle(parent);
   const extra = extraSize(el, axis),
     value = Math.max(0, round(desired - extra));
-  const flex = ps.display.includes("flex") && axis === "width";
+  const positioned = ["absolute", "fixed"].includes(s.position);
+  const flex =
+    !positioned &&
+    ps.display.includes("flex") &&
+    ps.flexDirection === "row" &&
+    axis === "width";
   const decl: Declaration = {
     property: flex ? "flex-basis" : axis,
     value:
-      flex || axis === "height"
+      flex || positioned || axis === "height"
         ? `${value}px`
         : `min(${value}px, calc(100% - ${extra}px))`,
   };
@@ -275,7 +289,7 @@ export function resizePlan(
         },
       ],
     });
-  if (axis === "width") {
+  if (axis === "width" && !positioned) {
     let depth = 0,
       required = desired;
     for (
@@ -320,7 +334,9 @@ export function resizePlan(
     patches: [{ element: el, declarations: [decl] }],
     requested: desired,
     expected:
-      axis === "width" ? Math.min(desired, Math.max(24, available)) : desired,
+      axis === "width" && !positioned
+        ? Math.min(desired, Math.max(24, available))
+        : desired,
     axis,
     candidates,
   };
@@ -344,6 +360,12 @@ export function validateResize(
   if (
     document.documentElement.scrollWidth >
     Math.max(document.documentElement.clientWidth, initialScroll) + 2
+  )
+    return t("scrollCancel");
+  if (
+    plan.axis === "width" &&
+    ["absolute", "fixed"].includes(getComputedStyle(el).position) &&
+    (rect.left < -2 || rect.right > document.documentElement.clientWidth + 2)
   )
     return t("scrollCancel");
   if (plan.axis === "height" && el.scrollHeight > el.clientHeight + 2)

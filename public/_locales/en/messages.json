@@ -144,7 +144,7 @@
     "message": "This layout cannot be resized yet. Select a block or a simple flex item."
   },
   "unsupportedFlex": {
-    "message": "Wrapped, reversed, and vertical flex layouts are not supported yet."
+    "message": "This flex direction or wrapping cannot be resized on this axis yet."
   },
   "unsupportedTransform": {
     "message": "Transforms, vertical text, and right-to-left layouts are not supported yet."
@@ -591,6 +591,9 @@
     "message": "Drag to resize width and height"
   },
   "resizeHelp": {
-    "message": "Drag the right edge for width, the bottom edge for height, or the corner for both. Esc cancels."
+    "message": "Drag anywhere along the right green edge for width, the bottom edge for height, or the corner for both. Esc cancels."
+  },
+  "resizeWidthHelp": {
+    "message": "Drag anywhere along the right green edge to change width. Esc cancels."
   }
 }

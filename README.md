@@ -14,7 +14,7 @@ bun run build
 1. Open `chrome://extensions` and enable Developer mode.
 2. Click **Load unpacked** and select this project's **dist** folder.
 3. Open a regular web page, click WebRetune, then **Edit layout**.
-4. Select an element and drag the right handle for width, the bottom handle for height, or the bottom-right corner for both. You can also enter dimensions.
+4. Select an element and drag anywhere along the green right border for width, the bottom border for height, or the bottom-right corner for both. You can also enter dimensions.
 
 Use **Allow automatic restore** to restore saved changes on future visits to that host. Without this optional permission, your changes are still saved and can be reapplied by opening the editor.
 
@@ -26,7 +26,7 @@ Switching languages keeps saved layouts and Undo/Redo history. Unfinished previe
 
 ## Editing
 
-Select a container, then use its handles or numeric fields. Use **Select parent** and **Select child** to navigate the element hierarchy. Sizes update while dragging and are saved when you release the handle. A corner resize saves both dimensions as one Undo/Redo step. Clicking a handle without resizing saves nothing. Size constraints require approval before changes to the selected element or its ancestors are saved.
+Select a container, then drag its green border or use the numeric fields. The cursor changes over a draggable border; the central grips are optional, even when they are offscreen. Use **Select parent** and **Select child** to navigate the element hierarchy. Sizes update while dragging and are saved when you release the handle. A corner resize saves both dimensions as one Undo/Redo step. Clicking a handle without resizing saves nothing. Size constraints require approval before changes to the selected element or its ancestors are saved.
 
 - Adjust padding and margins using numeric fields or sliders.
 - Hide an element and restore it from **Saved changes**.
@@ -38,7 +38,7 @@ Select a container, then use its handles or numeric fields. Use **Select parent*
 
 ## Compatibility and privacy
 
-Designed for desktop Chrome 120+ and regular http(s) pages. The initial version supports block layouts and simple horizontal, non-wrapping flex layouts. Grid, positioned layouts, table cells, transformed or vertical content, iframe/shadow-root internals, and canvas content are outside its supported editing scope. Chrome internal pages, the Web Store, and other extensions are restricted.
+Designed for desktop Chrome 120+ and regular http(s) pages. The initial version supports block layouts and simple horizontal, non-wrapping flex layouts. Width can also be adjusted on non-wrapping column flex items and fixed/absolute positioned elements; their height and corner controls remain unavailable. Positioned elements keep their existing anchors, and adjacent content does not automatically reflow. Grid, table cells, scaled/rotated/translated or vertical content, iframe/shadow-root internals, and canvas content are outside its supported editing scope. Identity transforms do not prevent resizing. Chrome internal pages, the Web Store, and other extensions are restricted.
 
 Website CSS and DOM structure can prevent a change from working. Unsupported or ambiguous targets are skipped. Layout failure detection is limited to measurable constraints, scrolling, and overflow; compatibility with every website is not guaranteed.
 
