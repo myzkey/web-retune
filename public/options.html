@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ja">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>保存した変更 · WebRetune</title
+  ><link rel="stylesheet" href="ui.css" />
+  <body>
+    <main class="settings">
+      <header>
+        <div class="brand"><span class="logo">↔</span>WebRetune</div>
+        <span class="muted">MY WORKSPACE</span>
+      </header>
+      <div class="intro">
+        <div>
+          <p class="eyebrow">SAVED LAYOUTS</p>
+          <h1>自分の使いやすさを、ここに。</h1>
+          <p class="muted">
+            サイトごとの変更を管理。いつでも元のレイアウトに戻せます。
+          </p>
+        </div>
+        <select id="filter" aria-label="サイトで絞り込む">
+          <option value="">すべてのサイト</option>
+        </select>
+      </div>
+      <p id="status" role="status" aria-live="polite" class="status" hidden></p>
+      <div id="rules"></div>
+      <footer class="muted">
+        <p>
+          ルールはこの端末だけに保存されます。本文・入力内容・Cookie・認証情報を保存したり外部へ送信したりしません。
+        </p>
+        <p>
+          保存するのはURLのorigin・パス、要素の識別子、レイアウト変更です。クエリ・#以降は適用範囲に含めません。再選択は対象ページの「レイアウトを編集」→「保存済み」から行えます。
+        </p>
+      </footer>
+    </main>
+    <script src="options.js"></script>
+  </body>
+</html>

@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="ja">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Fieldnotes · WebRetune テストページ</title
+  ><style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f6f5ef;
+      color: #303e34;
+      font:
+        15px/1.8 -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        sans-serif;
+    }
+    button,
+    a {
+      font: inherit;
+    }
+    header {
+      border-bottom: 1px solid #dedfd4;
+      padding: 24px 48px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .wordmark {
+      font:
+        600 25px Georgia,
+        serif;
+      letter-spacing: -0.5px;
+    }
+    .header-note {
+      color: #87917f;
+      font-size: 11px;
+      letter-spacing: 2px;
+    }
+    .page-header {
+      padding: 46px 0 28px;
+    }
+    .eyebrow {
+      font-size: 10px;
+      font-weight: 700;
+      color: #7e8d74;
+      letter-spacing: 2.2px;
+    }
+    h1 {
+      font:
+        400 43px/1.25 Georgia,
+        serif;
+      letter-spacing: -1.3px;
+      margin: 10px 0 14px;
+    }
+    h2 {
+      font:
+        400 23px/1.5 Georgia,
+        serif;
+      margin: 0 0 10px;
+    }
+    .sub {
+      color: #83907f;
+      font-size: 13px;
+    }
+    .container {
+      max-width: 1440px;
+      padding: 0 40px;
+      margin: auto;
+    }
+    .layout {
+      display: flex;
+      gap: 32px;
+      align-items: flex-start;
+    }
+    .sidebar {
+      flex: 0 0 240px;
+      padding: 23px 22px;
+      background: #e9ede2;
+      border: 1px solid #dce1d2;
+      border-radius: 12px;
+      min-height: 460px;
+    }
+    .sidebar h3 {
+      font-size: 11px;
+      letter-spacing: 1.8px;
+      color: #819174;
+      margin: 0 0 15px;
+    }
+    .topic {
+      font-size: 13px;
+      padding: 8px 0;
+      color: #687761;
+      display: flex;
+      justify-content: space-between;
+    }
+    .topic.active {
+      color: #2b674b;
+      font-weight: 700;
+    }
+    .main {
+      flex: 1;
+      min-width: 0;
+    }
+    .card {
+      padding: 30px 32px;
+      background: #fffef9;
+      border: 1px solid #e2e4da;
+      border-radius: 12px;
+      margin-bottom: 18px;
+    }
+    .card p {
+      font-size: 13px;
+      color: #7b8978;
+      margin: 8px 0 20px;
+    }
+    .meta {
+      display: flex;
+      gap: 12px;
+      font-size: 10px;
+      letter-spacing: 1px;
+      color: #96a18b;
+    }
+    .meta span:first-child {
+      background: #edf3e7;
+      color: #54734d;
+      border-radius: 4px;
+      padding: 2px 6px;
+    }
+    .ad {
+      padding: 18px;
+      background: #eee9da;
+      border: 1px dashed #cfc7af;
+      border-radius: 10px;
+      font-size: 12px;
+      color: #968968;
+      margin-top: 24px;
+    }
+    .test-suite {
+      margin: 60px 0;
+    }
+    .test-suite h2 {
+      font-family: inherit;
+      font-size: 18px;
+    }
+    .test-label {
+      font-size: 11px;
+      color: #8b9685;
+      margin: 14px 0 5px;
+    }
+    .centered {
+      width: auto;
+      max-width: 768px;
+      margin: 20px auto;
+      background: #e9eee3;
+      padding: 24px;
+      border: 2px solid #cad6c0;
+      border-radius: 10px;
+    }
+    .ancestor {
+      max-width: 600px;
+      margin: 20px auto;
+      background: #edf0e7;
+      padding: 16px;
+    }
+    .nested {
+      background: #d8e4ce;
+      padding: 16px;
+    }
+    .content-box {
+      box-sizing: content-box;
+      width: 230px;
+      padding: 20px;
+      border: 3px solid #cad6c0;
+      background: #eef2e8;
+    }
+    .border-box {
+      box-sizing: border-box;
+      width: 276px;
+      padding: 20px;
+      border: 3px solid #cad6c0;
+      background: #eef2e8;
+    }
+    .reorder {
+      display: flex;
+      gap: 16px;
+    }
+    .tile {
+      flex: 1;
+      padding: 25px 20px;
+      border: 1px solid #d2dcc8;
+      background: #e8eee0;
+      border-radius: 8px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 180px 1fr;
+      gap: 15px;
+    }
+    .grid > div {
+      padding: 20px;
+      background: #edf0e7;
+    }
+    .controls {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .controls button {
+      border: 1px solid #c6d4bd;
+      background: #fffdf6;
+      color: #5b7151;
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-size: 12px;
+    }
+    a {
+      color: #326b46;
+    }
+    footer {
+      border-top: 1px solid #dce1d4;
+      margin-top: 50px;
+      padding: 25px;
+      text-align: center;
+      font-size: 11px;
+      color: #899581;
+    }
+    .unstable {
+      padding: 15px;
+      background: #edf0e7;
+    }
+    #tall-content {
+      max-height: 500px;
+      background: #eef2e8;
+      padding: 10px;
+      width: 250px;
+    }
+    #tall-content p {
+      margin: 0;
+      height: 90px;
+    }
+    #inline-important {
+      width: 300px !important;
+    }
+  </style>
+  <body>
+    <header>
+      <span class="wordmark"
+        >fieldnotes<span style="color: #8da17a">.</span></span
+      ><span class="header-note">A QUIETER WAY TO KEEP UP</span>
+    </header>
+    <div class="container">
+      <div class="page-header">
+        <div class="eyebrow">THE DAILY COLLECTION</div>
+        <h1>A little room to think.</h1>
+        <div class="sub">
+          気になるものを、心地よいレイアウトで。幅も、余白も、自分に合わせて。
+        </div>
+      </div>
+      <div class="layout" id="news-layout">
+        <aside class="sidebar" id="news-sidebar">
+          <h3>YOUR COLLECTIONS</h3>
+          <div class="topic active">すべての記事 <span>24</span></div>
+          <div class="topic">Design & craft <span>08</span></div>
+          <div class="topic">Technology <span>06</span></div>
+          <div class="topic">Work & life <span>05</span></div>
+          <div class="topic">Places & spaces <span>05</span></div>
+          <div class="ad" id="promo">
+            WEEKEND EDITION<br />このパネルは「非表示」のテストに使えます。
+          </div>
+        </aside>
+        <main class="main" id="news-main">
+          <article class="card" id="story-one">
+            <div class="eyebrow">DESIGN & CRAFT</div>
+            <h2>The beauty of a little more space</h2>
+            <p>
+              余白が変わると、読む体験が変わる。いつものページに少しだけ手を加えて、情報との距離を整える。
+            </p>
+            <div class="meta">
+              <span>READING LIST</span><span>DEC 19, 2026</span
+              ><span>4 MIN READ</span>
+            </div>
+          </article>
+          <article class="card" id="story-two">
+            <div class="eyebrow">TECHNOLOGY</div>
+            <h2>Tools that get out of your way</h2>
+            <p>
+              道具は、思考を邪魔しないものがいい。必要な情報を広く、不要なものは静かに、隠しておく。
+            </p>
+            <div class="meta">
+              <span>SAVED FOR LATER</span><span>DEC 18, 2026</span
+              ><span>6 MIN READ</span>
+            </div>
+          </article>
+          <article class="card" id="story-three">
+            <div class="eyebrow">WORK & LIFE</div>
+            <h2>A workspace, made for you</h2>
+            <p>
+              画面が広い日は、横幅も広く。小さな工夫を積み重ねて、自分だけの作業環境をつくる。
+            </p>
+            <div class="meta">
+              <span>DISCOVERY</span><span>DEC 17, 2026</span
+              ><span>3 MIN READ</span>
+            </div>
+          </article>
+        </main>
+      </div>
+      <section class="test-suite">
+        <h2>Layout playground</h2>
+        <p class="sub">
+          以下は仕様書の受け入れ検証用です。拡張の「完了」で通常操作に戻れます。
+        </p>
+        <div class="controls">
+          <button id="recreate">サイドバーを再生成</button
+          ><button id="duplicate">サイドバーを複製</button
+          ><button id="route">SPA: /other に切り替え</button
+          ><button id="restore-route">SPA: /news に戻す</button
+          ><button id="page-style">元サイトの幅を270pxに更新</button
+          ><button id="remove-selected">サイドバーを削除</button>
+        </div>
+        <p class="test-label">中央配置 / max-width: 768px</p>
+        <div id="centered" class="centered">
+          横幅を1,200pxに変更して、中央配置と狭い画面への追従を確認。
+        </div>
+        <p class="test-label">親max-widthによる制限</p>
+        <div class="ancestor" id="ancestor">
+          <div id="nested" class="nested">
+            親コンテナの制限変更は、明示承認するまで行いません。
+          </div>
+        </div>
+        <p class="test-label">ボックスモデル</p>
+        <div id="content-box" class="content-box">content-box</div>
+        <div id="border-box" class="border-box">border-box</div>
+        <p class="test-label">Flex内の表示順</p>
+        <div class="reorder" id="reorder">
+          <section class="tile" id="tile-a">A · Discover</section>
+          <section class="tile" id="tile-b">B · Collect</section>
+          <section class="tile" id="tile-c">C · Reflect</section>
+        </div>
+        <p class="test-label">対象外: Grid / iframe / Canvas / inline</p>
+        <div class="grid" id="grid">
+          <div id="grid-one">Grid sidebar</div>
+          <div>Grid content</div>
+        </div>
+        <iframe
+          id="iframe"
+          title="対象外のiframe"
+          srcdoc="<p>iframe内部は対象外</p>"
+        ></iframe
+        ><canvas
+          id="canvas"
+          width="160"
+          height="70"
+          style="background: #e8eee0"
+        ></canvas>
+        <p>
+          <a id="test-link" href="/should-not-navigate"
+            >編集時にリンクをクリックしても遷移しません</a
+          >
+        </p>
+        <form id="test-form">
+          <button id="submit-button" type="submit">送信テスト</button
+          ><input aria-label="保存しない入力" value="入力値は保存しない" />
+        </form>
+        <div id="tall-content">
+          <p>固定高さによる内容の切れを検証</p>
+          <p>この部分が切れる高さへは変更できません。</p>
+        </div>
+        <div
+          id="inline-important"
+          style="width: 300px !important; background: #e9eee3"
+        >
+          inline !importantとの競合テスト
+        </div>
+        <div class="unstable">一意性がない要素</div>
+        <div class="unstable">一意性がない要素</div>
+      </section>
+    </div>
+    <footer>WEBRETUNE · LOCAL TEST FIXTURE · NO EXTERNAL REQUESTS</footer>
+    <script src="/demo.js"></script>
+  </body>
+</html>

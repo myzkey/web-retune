@@ -1,0 +1,395 @@
+import type { ElementLocator, LayoutRule, Declaration } from "./model";
+import { activeRules, type RootState } from "./model";
+export const layoutOf = (el: Element | null): string => {
+  const d = el ? getComputedStyle(el).display : "";
+  return d.includes("flex")
+    ? "flex"
+    : d.includes("grid")
+      ? "grid"
+      : ["block", "flow-root", "inline-block"].includes(d)
+        ? "block"
+        : "other";
+};
+const stable = (s: string) =>
+  /^[a-zA-Z_][a-zA-Z0-9_-]{0,55}$/.test(s) &&
+  !/\d{5}|[a-f0-9]{10}|token|session|secret/i.test(s);
+const simple = (el: Element): string[] => {
+  const result: string[] = [];
+  const tag = el.tagName.toLowerCase();
+  if (stable(el.id)) result.push(`#${el.id}`);
+  const classes = Array.from(el.classList).filter(stable).slice(0, 3);
+  if (classes.length) result.push(tag + classes.map((c) => `.${c}`).join(""));
+  result.push(tag);
+  return result;
+};
+export function locate(el: HTMLElement): ElementLocator {
+  const selectors = simple(el);
+  if (el.parentElement && el.parentElement !== document.body)
+    for (const parent of simple(el.parentElement))
+      for (const child of simple(el)) selectors.push(`${parent} > ${child}`);
+  const selector = selectors.find((s) => {
+    const all = document.querySelectorAll(s);
+    return all.length === 1 && all[0] === el;
+  });
+  if (!selector)
+    throw new Error(
+      "この要素を安全に記録できません。一意に特定できる親要素を選んでください。",
+    );
+  return {
+    selectors: [selector],
+    tagName: el.tagName.toLowerCase(),
+    parentTagName: el.parentElement?.tagName.toLowerCase() ?? "html",
+    parentLayout: layoutOf(el.parentElement),
+  };
+}
+export interface Resolution {
+  element?: HTMLElement;
+  status: string;
+}
+export function resolve(locator: ElementLocator): Resolution {
+  let found: NodeListOf<Element>;
+  try {
+    found = document.querySelectorAll(locator.selectors[0]);
+  } catch {
+    return { status: "対象の記録が不正" };
+  }
+  if (!found.length) return { status: "対象未発見" };
+  if (found.length !== 1) return { status: "候補複数・再選択が必要" };
+  const el = found[0];
+  if (
+    !(el instanceof HTMLElement) ||
+    el.tagName.toLowerCase() !== locator.tagName ||
+    el.parentElement?.tagName.toLowerCase() !== locator.parentTagName ||
+    layoutOf(el.parentElement) !== locator.parentLayout
+  )
+    return { status: "構造変更・再選択が必要" };
+  if (locator.siblingSelectors) {
+    const parent = el.parentElement;
+    if (
+      !parent ||
+      parent.children.length !== locator.siblingSelectors.length ||
+      locator.siblingSelectors.some((selector) => {
+        const nodes = document.querySelectorAll(selector);
+        return nodes.length !== 1 || nodes[0].parentElement !== parent;
+      })
+    )
+      return { status: "兄弟グループ変更・再選択が必要" };
+  }
+  return { element: el, status: "適用中" };
+}
+export class StyleEngine {
+  private sheet = new CSSStyleSheet();
+  readonly attribute = `data-flexible-layout-${crypto.randomUUID().slice(0, 8)}`;
+  private markers = new Map<HTMLElement, string>();
+  private text = "";
+  readonly statuses = new Map<string, string>();
+  readonly resolved = new Map<string, HTMLElement>();
+  constructor() {
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, this.sheet];
+  }
+  apply(
+    state: RootState,
+    url: string,
+    preview: { element: HTMLElement; declarations: Declaration[] }[] = [],
+  ) {
+    this.statuses.clear();
+    this.resolved.clear();
+    const patches = new Map<HTMLElement, Map<string, string>>();
+    const add = (element: HTMLElement, declarations: Declaration[]) => {
+      const values = patches.get(element) ?? new Map<string, string>();
+      declarations.forEach((d) => values.set(d.property, d.value));
+      patches.set(element, values);
+    };
+    for (const rule of activeRules(state, url)) {
+      const r = resolve(rule.locator);
+      this.statuses.set(rule.id, r.status);
+      if (r.element) {
+        add(r.element, rule.declarations);
+        this.resolved.set(rule.id, r.element);
+      }
+    }
+    preview.forEach((p) => {
+      if (p.element.isConnected) add(p.element, p.declarations);
+    });
+    for (const [el] of this.markers)
+      if (!patches.has(el)) {
+        el.removeAttribute(this.attribute);
+        this.markers.delete(el);
+      }
+    let css = "";
+    for (const [el, values] of patches) {
+      let marker = this.markers.get(el);
+      if (!marker) {
+        marker = `e${this.markers.size}-${crypto.randomUUID().slice(0, 8)}`;
+        this.markers.set(el, marker);
+      }
+      if (el.getAttribute(this.attribute) !== marker)
+        el.setAttribute(this.attribute, marker);
+      css += `[${this.attribute}="${marker}"]{${Array.from(values, ([k, v]) => `${k}:${v}!important;`).join("")}}\n`;
+    }
+    if (!document.adoptedStyleSheets.includes(this.sheet))
+      document.adoptedStyleSheets = [
+        ...document.adoptedStyleSheets,
+        this.sheet,
+      ];
+    if (css !== this.text) {
+      this.sheet.replaceSync(css);
+      this.text = css;
+    }
+  }
+  destroy() {
+    this.markers.forEach((_, el) => el.removeAttribute(this.attribute));
+    this.markers.clear();
+    document.adoptedStyleSheets = document.adoptedStyleSheets.filter(
+      (s) => s !== this.sheet,
+    );
+  }
+}
+export const px = (v: string) => parseFloat(v) || 0;
+export const round = (v: number) => Math.round(v * 100) / 100;
+export function extraSize(el: HTMLElement, axis: "width" | "height"): number {
+  const s = getComputedStyle(el);
+  if (s.boxSizing === "border-box") return 0;
+  return axis === "width"
+    ? px(s.paddingLeft) +
+        px(s.paddingRight) +
+        px(s.borderLeftWidth) +
+        px(s.borderRightWidth)
+    : px(s.paddingTop) +
+        px(s.paddingBottom) +
+        px(s.borderTopWidth) +
+        px(s.borderBottomWidth);
+}
+export function unsupported(el: HTMLElement): string | undefined {
+  if (
+    el === document.body ||
+    el === document.documentElement ||
+    [
+      "IFRAME",
+      "CANVAS",
+      "VIDEO",
+      "SVG",
+      "SCRIPT",
+      "STYLE",
+      "INPUT",
+      "TEXTAREA",
+      "SELECT",
+      "OPTION",
+    ].includes(el.tagName)
+  )
+    return "この種類の要素は編集対象外です。親コンテナを選んでください。";
+  const s = getComputedStyle(el),
+    p = el.parentElement && getComputedStyle(el.parentElement);
+  if (
+    ["absolute", "fixed"].includes(s.position) ||
+    ["inline", "contents", "none"].includes(s.display) ||
+    s.display.startsWith("table") ||
+    s.display.includes("grid") ||
+    p?.display.includes("grid")
+  )
+    return "この配置は初期版のリサイズ対象外です。Blockまたは単純なFlexを選んでください。";
+  if (
+    p?.display.includes("flex") &&
+    (p.flexDirection !== "row" || p.flexWrap !== "nowrap")
+  )
+    return "折り返し・逆方向・縦方向のFlexは初期版の対象外です。";
+  for (let node: HTMLElement | null = el; node; node = node.parentElement) {
+    const c = getComputedStyle(node);
+    if (
+      c.transform !== "none" ||
+      c.writingMode !== "horizontal-tb" ||
+      c.direction !== "ltr" ||
+      (c.zoom !== "normal" && c.zoom !== "1")
+    )
+      return "変形・縦書き・右から左の配置は初期版の対象外です。";
+  }
+  return undefined;
+}
+export interface Patch {
+  element: HTMLElement;
+  declarations: Declaration[];
+}
+export interface ResizePlan {
+  patches: Patch[];
+  expected: number;
+  axis: "width" | "height";
+  candidates: {
+    element: HTMLElement;
+    current: string;
+    value: string;
+    declarations: Declaration[];
+  }[];
+}
+export function resizePlan(
+  el: HTMLElement,
+  axis: "width" | "height",
+  desired: number,
+): ResizePlan {
+  const reason = unsupported(el);
+  if (reason) throw new Error(reason);
+  if (!Number.isFinite(desired) || desired < 24 || desired > 20000)
+    throw new Error("寸法は24〜20,000pxで指定してください。");
+  const s = getComputedStyle(el),
+    parent = el.parentElement!,
+    ps = getComputedStyle(parent);
+  const extra = extraSize(el, axis),
+    value = Math.max(0, round(desired - extra));
+  const flex = ps.display.includes("flex") && axis === "width";
+  const decl: Declaration = {
+    property: flex ? "flex-basis" : axis,
+    value:
+      flex || axis === "height"
+        ? `${value}px`
+        : `min(${value}px, calc(100% - ${extra}px))`,
+  };
+  const candidates: ResizePlan["candidates"] = [];
+  const maximum = axis === "width" ? s.maxWidth : s.maxHeight;
+  if (maximum !== "none" && px(maximum) < value - 2)
+    candidates.push({
+      element: el,
+      current: `max-${axis}: ${maximum}`,
+      value: `${value}px`,
+      declarations: [
+        {
+          property: axis === "width" ? "max-width" : "max-height",
+          value: `${value}px`,
+        },
+      ],
+    });
+  const min = axis === "width" ? s.minWidth : s.minHeight;
+  if (min !== "auto" && px(min) > value + 2)
+    candidates.push({
+      element: el,
+      current: `min-${axis}: ${min}`,
+      value: `${value}px`,
+      declarations: [
+        {
+          property: axis === "width" ? "min-width" : "min-height",
+          value: `${value}px`,
+        },
+      ],
+    });
+  if (axis === "width") {
+    let depth = 0,
+      required = desired;
+    for (
+      let node: HTMLElement | null = parent;
+      node && node !== document.body && depth++ < 12;
+      node = node.parentElement
+    ) {
+      const c = getComputedStyle(node);
+      required +=
+        px(c.paddingLeft) +
+        px(c.paddingRight) +
+        px(c.borderLeftWidth) +
+        px(c.borderRightWidth);
+      if (
+        c.maxWidth !== "none" &&
+        px(c.maxWidth) + extraSize(node, "width") < required - 2
+      ) {
+        if (unsupported(node)) break;
+        const target = round(required - extraSize(node, "width"));
+        candidates.push({
+          element: node,
+          current: `max-width: ${c.maxWidth}`,
+          value: `${target}px`,
+          declarations: [
+            { property: "max-width", value: `${target}px` },
+            {
+              property: "width",
+              value: `min(${target}px, calc(100% - ${extraSize(node, "width")}px))`,
+            },
+          ],
+        });
+      }
+    }
+  }
+  const available =
+    parent.clientWidth -
+    px(ps.paddingLeft) -
+    px(ps.paddingRight) -
+    px(s.marginLeft) -
+    px(s.marginRight);
+  return {
+    patches: [{ element: el, declarations: [decl] }],
+    expected:
+      axis === "width" ? Math.min(desired, Math.max(24, available)) : desired,
+    axis,
+    candidates,
+  };
+}
+export function validateResize(
+  el: HTMLElement,
+  plan: ResizePlan,
+  initialScroll: number,
+  approved = false,
+): string | undefined {
+  if (!el.isConnected) return "対象が削除されたため、変更を取り消しました。";
+  const rect = el.getBoundingClientRect();
+  const expected = approved
+    ? Math.min(
+        plan.patches[0].element === el ? plan.expected : rect[plan.axis],
+        plan.axis === "width" ? innerWidth : 20000,
+      )
+    : plan.expected;
+  if (Math.abs(rect[plan.axis] - expected) > 2)
+    return `指定した寸法になりませんでした（目標 ${round(expected)}px / 実際 ${round(rect[plan.axis])}px）。親要素やFlexの最小幅を確認してください。`;
+  if (
+    document.documentElement.scrollWidth >
+    Math.max(document.documentElement.clientWidth, initialScroll) + 2
+  )
+    return "ページ全体に横スクロールが生じるため変更を取り消しました。";
+  if (plan.axis === "height" && el.scrollHeight > el.clientHeight + 2)
+    return "内容がはみ出す高さのため変更を取り消しました。余白の調整を試してください。";
+  return undefined;
+}
+export function reorderGroup(el: HTMLElement): HTMLElement[] {
+  const parent = el.parentElement;
+  if (!parent || layoutOf(parent) !== "flex")
+    throw new Error("並び替えは同じ親の単純なFlex要素に対応しています。");
+  const ps = getComputedStyle(parent);
+  const children = Array.from(parent.children).filter(
+    (c): c is HTMLElement =>
+      c instanceof HTMLElement && getComputedStyle(c).display !== "none",
+  );
+  if (
+    ps.flexDirection !== "row" ||
+    ps.flexWrap !== "nowrap" ||
+    children.length < 2 ||
+    children.length > 20 ||
+    children.some((c) => unsupported(c)) ||
+    children.some(
+      (c) =>
+        c.matches(
+          'a,button,input,select,textarea,form,nav,[tabindex],[role="menu"],[role="navigation"]',
+        ) || c.querySelector("a,button,input,select,textarea,form,[tabindex]"),
+    ) ||
+    parent.closest('form,nav,[role="menu"],[role="navigation"]')
+  )
+    throw new Error(
+      "このグループは並び替え対象外です。単純な非操作コンテンツに限定しています。",
+    );
+  const orders = children.map((c) => Number(getComputedStyle(c).order));
+  if (
+    orders.some((n) => !Number.isInteger(n) || Math.abs(n) > 1000) ||
+    (orders.some((n) => n !== 0) && new Set(orders).size !== orders.length)
+  )
+    throw new Error("複雑な並び順があるため並び替えできません。");
+  return children.sort(
+    (a, b) =>
+      Number(getComputedStyle(a).order) - Number(getComputedStyle(b).order),
+  );
+}
+export function canHide(el: HTMLElement): boolean {
+  return (
+    el !== document.body &&
+    el !== document.documentElement &&
+    !el.contains(document.querySelector("main")) &&
+    !el.matches('main,[role="main"],#root,#__next,#app') &&
+    !el.matches(
+      'form,input,button,select,textarea,dialog,[role="dialog"],[role="alertdialog"]',
+    ) &&
+    !el.querySelector('form,input[type="password"],dialog,[role="dialog"]') &&
+    !el.closest('form,dialog,[role="dialog"],[role="alertdialog"]')
+  );
+}

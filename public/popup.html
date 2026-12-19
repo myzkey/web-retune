@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ja">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>WebRetune</title
+  ><link rel="stylesheet" href="ui.css" />
+  <body class="popup">
+    <header class="brand"><span class="logo">↔</span>WebRetune</header>
+    <h1>いつものページを、<br />使いやすい形に。</h1>
+    <p class="muted">
+      幅を広げる。余白を詰める。<br />自分に合うレイアウトを、ドラッグで。
+    </p>
+    <div id="site">確認中…</div>
+    <div id="summary" class="status" role="status" aria-live="polite">
+      保存済みの変更を読み込み中
+    </div>
+    <button id="edit" class="primary wide" disabled>レイアウトを編集</button>
+    <div class="row">
+      <label for="enabled">このサイトで有効</label
+      ><input class="switch" type="checkbox" id="enabled" checked disabled />
+    </div>
+    <button class="wide" id="permission" disabled>
+      再訪問時の自動適用を許可
+    </button>
+    <p id="permission-note" class="muted">
+      許可したサイトだけで、次回から変更を復元します。
+    </p>
+    <button id="manage" class="link">保存した変更を管理 ↗</button>
+    <footer>アカウント不要 · 端末内に保存 · 外部送信なし</footer>
+    <script src="popup.js"></script>
+  </body>
+</html>
