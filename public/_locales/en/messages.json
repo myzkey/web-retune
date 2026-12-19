@@ -595,5 +595,8 @@
   },
   "resizeWidthHelp": {
     "message": "Drag anywhere along the right green edge to change width. Esc cancels."
+  },
+  "sidebarFollowFailed": {
+    "message": "The main content could not follow the sidebar without overflowing. The change was canceled."
   }
 }

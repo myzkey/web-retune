@@ -28,6 +28,7 @@ Switching languages keeps saved layouts and Undo/Redo history. Unfinished previe
 
 Select a container, then drag its green border or use the numeric fields. The cursor changes over a draggable border; the central grips are optional, even when they are offscreen. Use **Select parent** and **Select child** to navigate the element hierarchy. Sizes update while dragging and are saved when you release the handle. A corner resize saves both dimensions as one Undo/Redo step. Clicking a handle without resizing saves nothing. Size constraints require approval before changes to the selected element or its ancestors are saved.
 
+- Sidebar widths keep adjacent content aligned while you drag. YouTube uses its shared drawer/content widths; recognized fixed or absolute sidebars update the reserved space of an adjacent main region. The linked changes share one save, Undo/Redo step, and removal group.
 - Adjust padding and margins using numeric fields or sliders.
 - Hide an element and restore it from **Saved changes**.
 - Reorder simple, non-interactive flex items using the drag handle or earlier/later buttons. Only the visual order changes; reading and Tab order stay the same.
@@ -38,7 +39,7 @@ Select a container, then drag its green border or use the numeric fields. The cu
 
 ## Compatibility and privacy
 
-Designed for desktop Chrome 120+ and regular http(s) pages. The initial version supports block layouts and simple horizontal, non-wrapping flex layouts. Width can also be adjusted on non-wrapping column flex items and fixed/absolute positioned elements; their height and corner controls remain unavailable. Positioned elements keep their existing anchors, and adjacent content does not automatically reflow. Grid, table cells, scaled/rotated/translated or vertical content, iframe/shadow-root internals, and canvas content are outside its supported editing scope. Identity transforms do not prevent resizing. Chrome internal pages, the Web Store, and other extensions are restricted.
+Designed for desktop Chrome 120+ and regular http(s) pages. The initial version supports block layouts and simple horizontal, non-wrapping flex layouts. Width can also be adjusted on non-wrapping column flex items and fixed/absolute positioned elements; their height and corner controls remain unavailable. Positioned elements keep their existing anchors. Adjacent content follows when the page uses the recognized YouTube drawer structure or a semantic main region with an existing left margin beside a fixed/absolute sidebar. Other positioned layouts and overlay drawers keep their existing behavior. Grid, table cells, scaled/rotated/translated or vertical content, iframe/shadow-root internals, and canvas content are outside its supported editing scope. Identity transforms do not prevent resizing. Chrome internal pages, the Web Store, and other extensions are restricted.
 
 Website CSS and DOM structure can prevent a change from working. Unsupported or ambiguous targets are skipped. Layout failure detection is limited to measurable constraints, scrolling, and overflow; compatibility with every website is not guaranteed.
 

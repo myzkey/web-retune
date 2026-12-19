@@ -595,5 +595,8 @@
   },
   "resizeWidthHelp": {
     "message": "緑の右辺のどこからでもドラッグして幅を変更できます。Escでキャンセル。"
+  },
+  "sidebarFollowFailed": {
+    "message": "本文をサイドバーに追従させると配置がはみ出すため、変更を取り消しました。"
   }
 }

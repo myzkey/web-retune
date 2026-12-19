@@ -823,7 +823,11 @@ export class Editor {
       .find(Boolean);
     this.api.clear();
     if (error) throw new Error(error);
-    await this.api.commit(patches, this.scope());
+    await this.api.commit(
+      patches,
+      this.scope(),
+      plans.some((plan) => plan.sidebar) ? crypto.randomUUID() : undefined,
+    );
     this.pendingPlans = null;
     this.notify(t("changeSaved"));
   }

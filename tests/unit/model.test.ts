@@ -136,6 +136,32 @@ describe("validated single-writer state (AC-22/24)", () => {
       transact(undone, 2, { before: [], after: s.rules }).rules,
     ).toHaveLength(2);
   });
+  it("only allows bounded pixel values for the two shared sidebar width properties", () => {
+    for (const property of [
+      "--app-drawer-width",
+      "--ytd-persistent-guide-width",
+    ] as const) {
+      for (const value of ["24px", "320px", "320.5px", "20000px"])
+        expect(validDeclaration({ property, value })).toBe(true);
+      for (const value of [
+        "0px",
+        "23px",
+        "20001px",
+        "auto",
+        "100%",
+        "var(--secret)",
+        "url(https://x.test)",
+        "320px;display:none",
+      ])
+        expect(validDeclaration({ property, value })).toBe(false);
+    }
+    expect(
+      validDeclaration({
+        property: "--arbitrary" as CssProperty,
+        value: "320px",
+      }),
+    ).toBe(false);
+  });
   it("rejects CSS/code injection, invalid selectors and oversized declarations", () => {
     for (const value of [
       "url(https://x.test)",

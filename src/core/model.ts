@@ -4,6 +4,8 @@ export type Scope =
   | { kind: "origin"; origin: string };
 export type CssProperty =
   | "width"
+  | "--app-drawer-width"
+  | "--ytd-persistent-guide-width"
   | "min-width"
   | "max-width"
   | "height"
@@ -130,7 +132,7 @@ export function activeRules(state: RootState, url: string): LayoutRule[] {
     .sort(compareRules);
 }
 const properties = new Set(
-  "width min-width max-width height min-height max-height flex-basis flex-grow flex-shrink padding-top padding-right padding-bottom padding-left margin-top margin-right margin-bottom margin-left display order".split(
+  "--app-drawer-width --ytd-persistent-guide-width width min-width max-width height min-height max-height flex-basis flex-grow flex-shrink padding-top padding-right padding-bottom padding-left margin-top margin-right margin-bottom margin-left display order".split(
     " ",
   ),
 );
@@ -142,6 +144,15 @@ export function validDeclaration(d: Declaration): boolean {
     d.value.length > 100
   )
     return false;
+  if (
+    d.property === "--app-drawer-width" ||
+    d.property === "--ytd-persistent-guide-width"
+  )
+    return (
+      /^(?:0|[1-9]\d{0,4})(?:\.\d{1,3})?px$/.test(d.value) &&
+      parseFloat(d.value) >= 24 &&
+      parseFloat(d.value) <= 20000
+    );
   if (d.property === "display") return d.value === "none";
   if (d.property === "order") return /^-?\d{1,4}$/.test(d.value);
   if (d.property === "flex-grow" || d.property === "flex-shrink")

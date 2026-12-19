@@ -1,4 +1,5 @@
 import { t } from "../i18n";
+import { sidebarLink, type SidebarLink } from "./sidebar";
 import type { ElementLocator, LayoutRule, Declaration } from "./model";
 import { activeRules, type RootState } from "./model";
 export const layoutOf = (el: Element | null): string => {
@@ -105,10 +106,23 @@ export class StyleEngine {
       declarations.forEach((d) => values.set(d.property, d.value));
       patches.set(element, values);
     };
-    for (const rule of activeRules(state, url)) {
-      const r = resolve(rule.locator);
-      this.statuses.set(rule.id, r.status);
-      if (r.element) {
+    const rules = activeRules(state, url);
+    const resolutions = new Map(
+      rules.map((rule) => [rule.id, resolve(rule.locator)]),
+    );
+    const failedGroups = new Set(
+      rules
+        .filter((rule) => rule.groupId && !resolutions.get(rule.id)!.element)
+        .map((rule) => rule.groupId!),
+    );
+    for (const rule of rules) {
+      const r = resolutions.get(rule.id)!;
+      const groupFailed = !!rule.groupId && failedGroups.has(rule.groupId);
+      this.statuses.set(
+        rule.id,
+        r.element && groupFailed ? "changedGroupStatus" : r.status,
+      );
+      if (r.element && !groupFailed) {
         add(r.element, rule.declarations);
         this.resolved.set(rule.id, r.element);
       }
@@ -228,6 +242,7 @@ export interface ResizePlan {
   expected: number;
   requested: number;
   axis: "width" | "height";
+  sidebar?: SidebarLink;
   candidates: {
     element: HTMLElement;
     current: string;
@@ -262,6 +277,7 @@ export function resizePlan(
         ? `${value}px`
         : `min(${value}px, calc(100% - ${extra}px))`,
   };
+  const sidebar = axis === "width" ? sidebarLink(el, desired) : undefined;
   const candidates: ResizePlan["candidates"] = [];
   const maximum = axis === "width" ? s.maxWidth : s.maxHeight;
   if (maximum !== "none" && px(maximum) < value - 2)
@@ -289,7 +305,7 @@ export function resizePlan(
         },
       ],
     });
-  if (axis === "width" && !positioned) {
+  if (axis === "width" && !positioned && !sidebar?.expandsParent) {
     let depth = 0,
       required = desired;
     for (
@@ -331,10 +347,14 @@ export function resizePlan(
     px(s.marginLeft) -
     px(s.marginRight);
   return {
-    patches: [{ element: el, declarations: [decl] }],
+    patches: [
+      { element: el, declarations: [decl] },
+      ...(sidebar?.patches ?? []),
+    ],
+    ...(sidebar ? { sidebar } : {}),
     requested: desired,
     expected:
-      axis === "width" && !positioned
+      axis === "width" && !positioned && !sidebar?.expandsParent
         ? Math.min(desired, Math.max(24, available))
         : desired,
     axis,
@@ -368,6 +388,17 @@ export function validateResize(
     (rect.left < -2 || rect.right > document.documentElement.clientWidth + 2)
   )
     return t("scrollCancel");
+  const follower = plan.sidebar?.follower;
+  if (follower) {
+    if (!follower.element.isConnected) return t("removedCancel");
+    const main = follower.element.getBoundingClientRect();
+    if (
+      Math.abs(main.left - rect.right - follower.gap) > 2 ||
+      main.width < 24 ||
+      main.right > document.documentElement.clientWidth + 2
+    )
+      return t("sidebarFollowFailed");
+  }
   if (plan.axis === "height" && el.scrollHeight > el.clientHeight + 2)
     return t("heightCancel");
   return undefined;
