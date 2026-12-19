@@ -89,6 +89,190 @@ test("AC-03/08/09: flex resize, pointer cancellation and transaction history", a
   }
 });
 
+test("corner resize saves both dimensions as one undoable change and restores on reload", async ({
+  page,
+  extension,
+}) => {
+  await openEditor(page, extension.worker);
+  await pick(page, "#news-sidebar");
+  const before = await getState(extension.worker);
+  let h = await readyHandle(page, "幅と高さをドラッグ", "#news-sidebar");
+  await page.mouse.click(h!.x + 12, h!.y + 12);
+  await expect(page.locator("flexible-layout-editor")).toHaveAttribute(
+    "aria-busy",
+    "false",
+  );
+  expect((await getState(extension.worker)).revision).toBe(before.revision);
+  h = await readyHandle(page, "幅と高さをドラッグ", "#news-sidebar");
+  await page.mouse.move(h!.x + 12, h!.y + 12);
+  await page.mouse.down();
+  await page.mouse.move(h!.x + 92, h!.y + 92, { steps: 8 });
+  await expect
+    .poll(() =>
+      page
+        .locator("#news-sidebar")
+        .evaluate((el) => [
+          el.getBoundingClientRect().width,
+          el.getBoundingClientRect().height,
+        ]),
+    )
+    .toEqual([320, 540]);
+  await page.mouse.up();
+  await expect
+    .poll(async () => (await getState(extension.worker)).revision)
+    .toBe(before.revision + 1);
+  const saved = await getState(extension.worker);
+  expect(saved.rules).toHaveLength(1);
+  expect(saved.rules[0].declarations).toEqual(
+    expect.arrayContaining([
+      { property: "flex-basis", value: "320px" },
+      { property: "height", value: "540px" },
+    ]),
+  );
+  await page.getByRole("button", { name: "元に戻す", exact: true }).click();
+  await expect
+    .poll(() =>
+      page
+        .locator("#news-sidebar")
+        .evaluate((el) => [
+          el.getBoundingClientRect().width,
+          el.getBoundingClientRect().height,
+        ]),
+    )
+    .toEqual([240, 460]);
+  await page.getByRole("button", { name: "やり直す", exact: true }).click();
+  await expect
+    .poll(() =>
+      page
+        .locator("#news-sidebar")
+        .evaluate((el) => [
+          el.getBoundingClientRect().width,
+          el.getBoundingClientRect().height,
+        ]),
+    )
+    .toEqual([320, 540]);
+  await page.reload();
+  await openEditor(page, extension.worker);
+  await expect
+    .poll(() =>
+      page
+        .locator("#news-sidebar")
+        .evaluate((el) => [
+          el.getBoundingClientRect().width,
+          el.getBoundingClientRect().height,
+        ]),
+    )
+    .toEqual([320, 540]);
+});
+
+test("corner resize cancels both axes and rejects a partial CSS result", async ({
+  page,
+  extension,
+}) => {
+  await openEditor(page, extension.worker);
+  await pick(page, "#news-sidebar");
+  const revision = (await getState(extension.worker)).revision;
+  for (const cancel of ["Escape", "pointercancel", "return"] as const) {
+    const h = await readyHandle(page, "幅と高さをドラッグ", "#news-sidebar");
+    await page.mouse.move(h!.x + 12, h!.y + 12);
+    await page.mouse.down();
+    await page.mouse.move(h!.x + 72, h!.y + 72, { steps: 6 });
+    await expect.poll(() => width(page, "#news-sidebar")).toBe(300);
+    if (cancel === "Escape") await page.keyboard.press("Escape");
+    else if (cancel === "pointercancel")
+      await page
+        .getByRole("button", { name: "幅と高さをドラッグ", exact: true })
+        .dispatchEvent("pointercancel");
+    else await page.mouse.move(h!.x + 12, h!.y + 12, { steps: 6 });
+    await page.mouse.up();
+    await expect
+      .poll(() =>
+        page
+          .locator("#news-sidebar")
+          .evaluate((el) => [
+            el.getBoundingClientRect().width,
+            el.getBoundingClientRect().height,
+          ]),
+      )
+      .toEqual([240, 460]);
+    expect((await getState(extension.worker)).revision).toBe(revision);
+  }
+  await page
+    .locator("#news-sidebar")
+    .evaluate((el) =>
+      (el as HTMLElement).style.setProperty("height", "460px", "important"),
+    );
+  const h = await readyHandle(page, "幅と高さをドラッグ", "#news-sidebar");
+  await page.mouse.move(h!.x + 12, h!.y + 12);
+  await page.mouse.down();
+  await page.mouse.move(h!.x + 72, h!.y + 72, { steps: 6 });
+  await page.mouse.up();
+  await expect(page.getByRole("status")).toContainText(
+    "指定した寸法になりませんでした",
+  );
+  await expect.poll(() => width(page, "#news-sidebar")).toBe(240);
+  expect((await getState(extension.worker)).revision).toBe(revision);
+});
+
+test("corner resize requires approval for both axis constraints", async ({
+  page,
+  extension,
+}) => {
+  await page.locator("#news-sidebar").evaluate((el) => {
+    (el as HTMLElement).style.maxWidth = "240px";
+    (el as HTMLElement).style.maxHeight = "460px";
+  });
+  await openEditor(page, extension.worker);
+  await pick(page, "#news-sidebar");
+  const revision = (await getState(extension.worker)).revision;
+  for (const confirm of [false, true]) {
+    const h = await readyHandle(page, "幅と高さをドラッグ", "#news-sidebar");
+    await page.mouse.move(h!.x + 12, h!.y + 12);
+    await page.mouse.down();
+    await page.mouse.move(h!.x + 92, h!.y + 92, { steps: 8 });
+    await page.mouse.up();
+    await expect(page.getByRole("checkbox")).toHaveCount(2);
+    await expect
+      .poll(() =>
+        page
+          .locator("#news-sidebar")
+          .evaluate((el) => [
+            el.getBoundingClientRect().width,
+            el.getBoundingClientRect().height,
+          ]),
+      )
+      .toEqual([240, 460]);
+    expect((await getState(extension.worker)).revision).toBe(revision);
+    if (!confirm)
+      await page
+        .getByRole("button", { name: "キャンセル", exact: true })
+        .click();
+    else await approve(page);
+  }
+  await expect
+    .poll(() =>
+      page
+        .locator("#news-sidebar")
+        .evaluate((el) => [
+          el.getBoundingClientRect().width,
+          el.getBoundingClientRect().height,
+        ]),
+    )
+    .toEqual([320, 540]);
+  expect((await getState(extension.worker)).revision).toBe(revision + 1);
+  await page.getByRole("button", { name: "元に戻す", exact: true }).click();
+  await expect
+    .poll(() =>
+      page
+        .locator("#news-sidebar")
+        .evaluate((el) => [
+          el.getBoundingClientRect().width,
+          el.getBoundingClientRect().height,
+        ]),
+    )
+    .toEqual([240, 460]);
+});
+
 test("AC-05/06/07/21: spacing, flex order and restoring the latest site styles", async ({
   page,
   extension,

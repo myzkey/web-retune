@@ -1,3 +1,4 @@
+import { t, initI18n, watchLanguage } from "./i18n";
 import {
   emptyState,
   type RootState,
@@ -10,8 +11,10 @@ import {
 import { rpc } from "./core/rpc";
 import { StyleEngine, locate, type Patch } from "./core/dom";
 import { Editor } from "./editor";
+const localeReady = initI18n();
 const runtime = globalThis as typeof globalThis & { __flexibleLayout?: App };
 class App {
+  private stopLanguage: () => void = () => {};
   private state: RootState = emptyState();
   private engine = new StyleEngine();
   private editor: Editor | null = null;
@@ -27,6 +30,11 @@ class App {
   private refreshSequence = 0;
   private abort = new AbortController();
   constructor() {
+    this.stopLanguage = watchLanguage(() => {
+      this.previewPatches = [];
+      this.apply();
+      this.editor?.updateLanguage();
+    });
     this.observer = new MutationObserver((records) => {
       if (
         !records.some(
@@ -98,8 +106,9 @@ class App {
     }
     if (message.type === "STATUS") {
       respond({
-        issues: [...this.engine.statuses.values()].filter((s) => s !== "適用中")
-          .length,
+        issues: [...this.engine.statuses.values()].filter(
+          (s) => s !== "applied",
+        ).length,
         editing: !!this.editor,
       });
       return false;
@@ -136,6 +145,7 @@ class App {
       void this.refresh(true).catch(() => this.destroy());
   };
   private async refresh(external = false) {
+    await localeReady;
     const sequence = ++this.refreshSequence;
     const state = await rpc();
     if (this.destroyed || sequence !== this.refreshSequence) return;
@@ -143,9 +153,7 @@ class App {
       this.undoStack = [];
       this.redoStack = [];
       this.previewPatches = [];
-      this.editor?.notify(
-        "別のタブで保存状態が変わりました。履歴を更新しました。",
-      );
+      this.editor?.notify(t("externalUpdate"));
     }
     this.state = state;
     this.apply();
@@ -197,8 +205,7 @@ class App {
     });
   }
   private async write(change: Transaction, record = true) {
-    if (this.writing)
-      throw new Error("保存中です。完了してから操作してください。");
+    if (this.writing) throw new Error(t("savingWait"));
     this.writing = true;
     const before = copy(change.before);
     const revision = this.state.revision;
@@ -238,11 +245,11 @@ class App {
   }
   private async commit(patches: Patch[], scope: Scope, groupId?: string) {
     if (this.state.sites[location.origin]?.enabled === false)
-      throw new Error("サイトの適用を再開してください。");
+      throw new Error(t("resumeFirst"));
     const before: LayoutRule[] = [],
       after: LayoutRule[] = [];
     for (const patch of patches) {
-      if (!patch.element.isConnected) throw new Error("対象が削除されました。");
+      if (!patch.element.isConnected) throw new Error(t("targetRemoved"));
       const locator = locate(patch.element);
       if (patch.declarations.some((d) => d.property === "order"))
         locator.siblingSelectors = Array.from(
@@ -295,7 +302,7 @@ class App {
     if (from.at(-1) !== tx) return;
     from.pop();
     to.push(tx);
-    this.editor?.notify(redo ? "やり直しました。" : "元に戻しました。");
+    this.editor?.notify(redo ? t("redone") : t("undone"));
   }
   private async setSite(enabled: boolean) {
     this.writing = true;
@@ -309,11 +316,7 @@ class App {
       await this.refresh();
       this.undoStack = [];
       this.redoStack = [];
-      this.editor?.notify(
-        enabled
-          ? "変更の適用を再開しました。"
-          : "このサイトの変更を一時停止しました。",
-      );
+      this.editor?.notify(enabled ? t("siteResumed") : t("sitePausedNotice"));
     } finally {
       this.writing = false;
     }
@@ -321,6 +324,7 @@ class App {
   destroy() {
     if (this.destroyed) return;
     this.destroyed = true;
+    this.stopLanguage();
     this.observer.disconnect();
     clearTimeout(this.mutationTimer);
     clearInterval(this.routeTimer);

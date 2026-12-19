@@ -1,3 +1,4 @@
+import { t, LocalizedError, initI18n, watchLanguage } from "./i18n";
 import {
   emptyState,
   validateState,
@@ -7,6 +8,8 @@ import {
   type RootState,
 } from "./core/model";
 import type { Message } from "./core/rpc";
+const localeReady = initI18n();
+watchLanguage(() => {});
 let writes: Promise<unknown> = Promise.resolve();
 let registrations: Promise<unknown> = Promise.resolve();
 async function load(): Promise<RootState> {
@@ -45,6 +48,7 @@ function reconcile() {
   return registrations;
 }
 async function handle(message: Message, sender: chrome.runtime.MessageSender) {
+  await localeReady;
   const ownPage = !!sender.url?.startsWith(chrome.runtime.getURL(""));
   const content =
     !!sender.tab &&
@@ -52,7 +56,7 @@ async function handle(message: Message, sender: chrome.runtime.MessageSender) {
     !!sender.url &&
     supportedUrl(sender.url);
   if (sender.id !== chrome.runtime.id || (!ownPage && !content))
-    throw new Error("許可されていないリクエストです。");
+    throw new LocalizedError("unauthorized");
   const origin = content ? new URL(sender.url!).origin : undefined;
   switch (message.type) {
     case "CHECK_AUTO_ACCESS":
@@ -74,12 +78,10 @@ async function handle(message: Message, sender: chrome.runtime.MessageSender) {
     }
     case "START_EDIT": {
       if (!ownPage || !Number.isInteger(message.tabId))
-        throw new Error("この操作はポップアップから実行してください。");
+        throw new LocalizedError("usePopup");
       const tab = await chrome.tabs.get(message.tabId);
       if (!supportedUrl(tab.url ?? ""))
-        throw new Error(
-          "このページでは編集できません。通常のWebページで開いてください。",
-        );
+        throw new LocalizedError("unsupportedEdit");
       await chrome.scripting.executeScript({
         target: { tabId: message.tabId },
         files: ["content.js"],
@@ -91,7 +93,7 @@ async function handle(message: Message, sender: chrome.runtime.MessageSender) {
       );
     }
     case "SYNC_PERMISSIONS":
-      if (!ownPage) throw new Error("操作できません。");
+      if (!ownPage) throw new LocalizedError("actionUnavailable");
       await reconcile();
       return true;
     case "COMMIT": {
@@ -117,10 +119,10 @@ async function handle(message: Message, sender: chrome.runtime.MessageSender) {
         (origin && message.origin !== origin) ||
         typeof message.enabled !== "boolean"
       )
-        throw new Error("サイト指定が正しくありません。");
+        throw new LocalizedError("invalidSite");
       const s = await load();
       if (s.revision !== message.baseRevision)
-        throw new Error("別のタブで変更されました。再操作してください。");
+        throw new LocalizedError("siteConflict");
       s.revision++;
       s.sites[message.origin] = { enabled: message.enabled };
       await chrome.storage.local.set({ layoutState: s });
@@ -133,7 +135,7 @@ async function handle(message: Message, sender: chrome.runtime.MessageSender) {
         : s;
     }
     default:
-      throw new Error("対応していない操作です。");
+      throw new LocalizedError("unknownAction");
   }
 }
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
@@ -150,7 +152,10 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
     .catch((e) =>
       respond({
         ok: false,
-        error: e instanceof Error ? e.message : "処理に失敗しました。",
+        error: e instanceof Error ? e.message : t("operationFailed"),
+        ...(e instanceof LocalizedError
+          ? { errorKey: e.messageKey, substitutions: e.substitutions }
+          : {}),
       }),
     );
   return true;

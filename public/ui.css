@@ -241,3 +241,30 @@ select {
 a {
   color: #32664b;
 }
+.popup-header,
+.settings-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.language-picker {
+  max-width: 112px;
+  font-size: 11px;
+  padding: 5px 7px;
+  flex-shrink: 0;
+}
+.settings-tools {
+  gap: 18px;
+}
+@media (max-width: 600px) {
+  .settings header {
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .settings .intro {
+    align-items: flex-start;
+    gap: 12px;
+    flex-direction: column;
+  }
+}

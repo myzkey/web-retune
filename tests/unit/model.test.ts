@@ -1,4 +1,5 @@
-import { describe, it, expect } from "bun:test";
+import { setLocale } from "../../src/i18n";
+import { describe, it, expect, beforeEach } from "bun:test";
 import {
   matches,
   makeScope,
@@ -13,6 +14,7 @@ import {
   type LayoutRule,
   type CssProperty,
 } from "../../src/core/model";
+beforeEach(() => setLocale("ja"));
 const origin = "https://example.com";
 const rule = (
   id = "a",

@@ -14,19 +14,28 @@ const locations = new WeakMap<
   BrowserContext,
   { path: string; profile: string }
 >();
-export async function launchExtension(profile: string, ext: string) {
+export async function launchExtension(
+  profile: string,
+  ext: string,
+  browserLocale = "en-US",
+) {
   return chromium.launchPersistentContext(profile, {
     channel: "chromium",
     headless: process.env.HEADLESS === "1",
     viewport: { width: 1600, height: 1100 },
+    locale: browserLocale,
     args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`],
   });
 }
 export const test = base.extend<{
   extension: { worker: Worker; id: string; path: string; profile: string };
   context: BrowserContext;
+  uiLanguage: "ja" | "en" | "auto";
+  browserLocale: string;
 }>({
-  context: async ({}, use, testInfo) => {
+  uiLanguage: ["ja", { option: true }],
+  browserLocale: ["en-US", { option: true }],
+  context: async ({ uiLanguage, browserLocale }, use, testInfo) => {
     const dir = await mkdtemp(path.join(tmpdir(), "flexible-layout-e2e-"));
     const ext = path.join(dir, "extension");
     await cp(path.resolve("dist"), ext, { recursive: true });
@@ -37,7 +46,13 @@ export const test = base.extend<{
     manifest.host_permissions = ["http://127.0.0.1/*"];
     await writeFile(path.join(ext, "manifest.json"), JSON.stringify(manifest));
     const profile = path.join(dir, "profile");
-    const context = await launchExtension(profile, ext);
+    const context = await launchExtension(profile, ext, browserLocale);
+    const worker =
+      context.serviceWorkers()[0] ??
+      (await context.waitForEvent("serviceworker"));
+    await worker.evaluate(async (language) => {
+      await chrome.storage.local.set({ uiLanguage: language });
+    }, uiLanguage);
     locations.set(context, { path: ext, profile });
     await use(context);
     await context.close();
@@ -52,7 +67,11 @@ export const test = base.extend<{
   },
 });
 export { expect };
-export async function openEditor(page: Page, worker: Worker) {
+export async function openEditor(
+  page: Page,
+  worker: Worker,
+  toolbarName = "レイアウト編集",
+) {
   await page.bringToFront();
   const result = await worker.evaluate(async () => {
     const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -64,9 +83,7 @@ export async function openEditor(page: Page, worker: Worker) {
     return await chrome.tabs.sendMessage(tab.id!, { type: "EDIT" });
   });
   expect(result.editing).toBe(true);
-  await expect(
-    page.getByRole("toolbar", { name: "レイアウト編集" }),
-  ).toBeVisible();
+  await expect(page.getByRole("toolbar", { name: toolbarName })).toBeVisible();
 }
 export async function pick(page: Page, selector: string) {
   await page.locator(selector).click({ position: { x: 10, y: 10 } });

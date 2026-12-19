@@ -1,3 +1,11 @@
+import {
+  t,
+  initI18n,
+  localizeDocument,
+  bindLanguagePicker,
+  renderLanguagePicker,
+  watchLanguage,
+} from "./i18n";
 import { rpc } from "./core/rpc";
 import { type RootState, makeScope, type Scope } from "./core/model";
 let state: RootState;
@@ -33,7 +41,7 @@ const btn = (label: string, action: () => Promise<void> | void, cls = "") => {
 async function refresh() {
   state = await rpc();
   const selected = filter.value;
-  filter.replaceChildren(new Option("すべてのサイト", ""));
+  filter.replaceChildren(new Option(t("allSites"), ""));
   for (const origin of new Set(state.rules.map((r) => r.scope.origin)))
     filter.append(new Option(origin, origin));
   filter.value = selected;
@@ -45,13 +53,7 @@ function render() {
     (r) => !filter.value || r.scope.origin === filter.value,
   );
   if (!rules.length) {
-    list.append(
-      text(
-        "div",
-        "まだ保存した変更はありません。ページで拡張アイコンを開いて、編集を始めましょう。",
-        "card empty",
-      ),
-    );
+    list.append(text("div", t("noSavedLayouts"), "card empty"));
     return;
   }
   for (const origin of new Set(rules.map((r) => r.scope.origin))) {
@@ -60,8 +62,8 @@ function render() {
       text("h2", origin),
       btn(
         state.sites[origin]?.enabled === false
-          ? "このサイトを再開"
-          : "このサイトを一時停止",
+          ? t("resumeSite")
+          : t("pauseSite"),
         async () => {
           await rpc({
             type: "SET_SITE",
@@ -80,7 +82,7 @@ function render() {
         text("code", rule.locator.selectors[0]),
         text(
           "p",
-          `${rule.scope.kind === "origin" ? "サイト全体" : rule.scope.kind === "page" ? "このページだけ" : "パス配下"} · ${rule.scope.kind === "origin" ? origin : origin + rule.scope.pathname}`,
+          `${rule.scope.kind === "origin" ? t("scopeSite") : rule.scope.kind === "page" ? t("scopePageOnly") : t("scopePath")} · ${rule.scope.kind === "origin" ? origin : origin + rule.scope.pathname}`,
           "scope",
         ),
         text(
@@ -91,7 +93,7 @@ function render() {
       );
       const actions = text("div", "", "actions");
       actions.append(
-        btn(rule.enabled ? "無効化" : "有効化", async () => {
+        btn(rule.enabled ? t("disable") : t("enable"), async () => {
           const group = rule.groupId
             ? state.rules.filter((r) => r.groupId === rule.groupId)
             : [rule];
@@ -109,12 +111,12 @@ function render() {
       const scope = document.createElement("select");
       scope.setAttribute(
         "aria-label",
-        `${rule.locator.selectors[0]} の保存範囲`,
+        t("scopeForTarget", rule.locator.selectors[0]),
       );
       for (const [kind, name] of [
-        ["page", "ページ"],
-        ["path-prefix", "パス配下"],
-        ["origin", "サイト全体"],
+        ["page", t("scopePage")],
+        ["path-prefix", t("scopePath")],
+        ["origin", t("scopeSite")],
       ])
         scope.append(new Option(name, kind));
       scope.value = rule.scope.kind;
@@ -123,29 +125,32 @@ function render() {
         scope.value = rule.scope.kind;
         status.hidden = false;
         status.classList.remove("error");
-        status.replaceChildren(
-          text("span", "適用範囲の変更は他のページにも影響します。"),
-        );
+        status.replaceChildren(text("span", t("scopeWarning")));
         const pathname = document.createElement("input");
         pathname.type = "text";
-        pathname.setAttribute("aria-label", "適用するパス");
+        pathname.setAttribute("aria-label", t("pathLabel"));
         pathname.value =
           rule.scope.kind === "origin" ? "/" : rule.scope.pathname;
         if (target !== "origin") {
-          status.append(text("p", "適用するパス（例: /news）"), pathname);
+          status.append(text("p", t("pathExample")), pathname);
         }
         status.append(
           btn(
-            `${target === "origin" ? "サイト全体" : target === "page" ? "ページ" : "パス配下"}に変更する`,
+            t(
+              "changeScopeTo",
+              target === "origin"
+                ? t("scopeSite")
+                : target === "page"
+                  ? t("scopePage")
+                  : t("scopePath"),
+            ),
             async () => {
               if (
                 !pathname.value.startsWith("/") ||
                 pathname.value.startsWith("//") ||
                 /[?#]/.test(pathname.value)
               )
-                throw new Error(
-                  "パスは / から始め、? や # は含めないでください。",
-                );
+                throw new Error(t("invalidPath"));
               const url = rule.scope.origin + pathname.value;
               const group = rule.groupId
                 ? state.rules.filter((r) => r.groupId === rule.groupId)
@@ -170,19 +175,15 @@ function render() {
       actions.append(scope);
       actions.append(
         btn(
-          rule.groupId ? "グループを解除" : "解除",
+          rule.groupId ? t("removeGroup") : t("remove"),
           () => {
             const group = rule.groupId
               ? state.rules.filter((r) => r.groupId === rule.groupId)
               : [rule];
             card.append(
-              text(
-                "p",
-                `${group.length}件の変更を解除します。ほかの変更は保持されます。`,
-                "notice",
-              ),
+              text("p", t("removeChangesConfirm", group.length), "notice"),
               btn(
-                "解除を確定",
+                t("confirmRemove"),
                 async () => {
                   await rpc({
                     type: "COMMIT",
@@ -204,8 +205,26 @@ function render() {
   }
 }
 filter.addEventListener("change", render);
-chrome.storage.onChanged.addListener(() => void refresh());
-void refresh().catch((e) => {
-  status.hidden = false;
-  status.textContent = (e as Error).message;
+chrome.storage.onChanged.addListener((changes) => {
+  if (changes.layoutState) void refresh().catch(showError);
 });
+function showError(e: unknown) {
+  status.hidden = false;
+  status.textContent = e instanceof Error ? e.message : t("operationFailed");
+  status.classList.add("error");
+}
+async function start() {
+  await initI18n();
+  localizeDocument(document);
+  const picker = document.getElementById("language") as HTMLSelectElement;
+  bindLanguagePicker(picker, showError);
+  watchLanguage(() => {
+    status.hidden = true;
+    status.replaceChildren();
+    localizeDocument(document);
+    renderLanguagePicker(picker);
+    void refresh().catch(showError);
+  });
+  await refresh();
+}
+void start().catch(showError);

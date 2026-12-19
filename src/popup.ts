@@ -1,3 +1,11 @@
+import {
+  t,
+  initI18n,
+  localizeDocument,
+  bindLanguagePicker,
+  renderLanguagePicker,
+  watchLanguage,
+} from "./i18n";
 import { rpc } from "./core/rpc";
 import {
   supportedUrl,
@@ -13,7 +21,7 @@ const summary = $("summary"),
   enabled = $<HTMLInputElement>("enabled"),
   permission = $<HTMLButtonElement>("permission");
 function error(e: unknown) {
-  summary.textContent = e instanceof Error ? e.message : "処理に失敗しました。";
+  summary.textContent = e instanceof Error ? e.message : t("operationFailed");
   summary.classList.add("error");
 }
 async function refresh() {
@@ -26,14 +34,13 @@ async function refresh() {
     issues =
       (await chrome.tabs.sendMessage(tab.id!, { type: "STATUS" }))?.issues ?? 0;
   } catch {}
-  summary.textContent = `保存済み ${count}件${issues ? ` · 対象の再選択が必要 ${issues}件` : ""}`;
+  summary.textContent =
+    t("summaryCount", count) + (issues ? t("summaryIssues", issues) : "");
   summary.classList.remove("error");
   const allowed = await chrome.permissions.contains({
     origins: [hostPattern(tab.url!)],
   });
-  permission.textContent = allowed
-    ? "自動適用は許可済み"
-    : "再訪問時の自動適用を許可";
+  permission.textContent = allowed ? t("autoAllowed") : t("autoAllow");
   permission.disabled = allowed;
   edit.disabled = false;
   enabled.disabled = false;
@@ -41,9 +48,8 @@ async function refresh() {
 async function init() {
   [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!tab?.id || !supportedUrl(tab.url ?? "")) {
-    $("site").textContent = "このページでは編集できません";
-    summary.textContent =
-      "通常のhttp(s)ページで開いてください。Chrome内部ページや別拡張の画面には対応していません。";
+    $("site").textContent = t("pageUnsupported");
+    summary.textContent = t("pageUnsupportedHelp");
     return;
   }
   $("site").textContent = new URL(tab.url!).host;
@@ -87,11 +93,9 @@ permission.addEventListener("click", () => {
       if (granted) {
         await rpc({ type: "SYNC_PERMISSIONS" });
         await refresh();
-        $("permission-note").textContent =
-          "次回の再読み込み・再訪問から自動で復元します。Chromeのサイト権限は同じホストの別ポートにも及びます。変更ルールはoriginごとに区別します。";
+        $("permission-note").textContent = t("autoGrantedHelp");
       } else {
-        $("permission-note").textContent =
-          "許可されませんでした。変更は保存されています。編集ボタンから一時的に適用できます。";
+        $("permission-note").textContent = t("autoDeniedHelp");
       }
     })
     .catch(error);
@@ -100,4 +104,16 @@ $("manage").addEventListener(
   "click",
   () => void chrome.runtime.openOptionsPage(),
 );
-void init().catch(error);
+async function start() {
+  await initI18n();
+  localizeDocument(document);
+  const picker = $<HTMLSelectElement>("language");
+  bindLanguagePicker(picker, error);
+  watchLanguage(() => {
+    localizeDocument(document);
+    renderLanguagePicker(picker);
+    void init().catch(error);
+  });
+  await init();
+}
+void start().catch(error);

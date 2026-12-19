@@ -25,14 +25,17 @@ await writeFile(
   JSON.stringify(
     {
       manifest_version: 3,
-      name: "WebRetune",
+      name: "__MSG_extensionName__",
       version: "0.1.0",
-      description:
-        "Webページの幅・余白・配置を、自分の使いやすい形に。設定は端末内に保存します。",
+      description: "__MSG_extensionDescription__",
+      default_locale: "en",
       minimum_chrome_version: "120",
       permissions: ["activeTab", "scripting", "storage"],
       optional_host_permissions: ["https://*/*", "http://*/*"],
-      action: { default_popup: "popup.html", default_title: "WebRetune" },
+      action: {
+        default_popup: "popup.html",
+        default_title: "__MSG_extensionName__",
+      },
       background: { service_worker: "background.js" },
       options_ui: { page: "options.html", open_in_tab: true },
       icons: { 16: "icon16.png", 48: "icon48.png", 128: "icon128.png" },

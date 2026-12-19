@@ -1,3 +1,4 @@
+import { t, currentLocale } from "../i18n";
 import {
   type RootState,
   type Scope,
@@ -66,13 +67,13 @@ export class Editor {
   private rulesVisible = false;
   private compact = false;
   private scopeKind: Scope["kind"] = "page";
-  private pendingPlan: ResizePlan | null = null;
+  private pendingPlans: ResizePlan[] | null = null;
   private rebind: LayoutRule | null = null;
   private dragging: {
-    axis: "width" | "height";
-    start: number;
-    size: number;
-    plan: ResizePlan;
+    axes: ("width" | "height")[];
+    start: { x: number; y: number };
+    size: { width: number; height: number };
+    plans: ResizePlan[];
     pointerId: number;
     handle: HTMLElement;
     scroll: number;
@@ -98,20 +99,21 @@ export class Editor {
   private insertion: HTMLElement;
   constructor(private api: EditorServices) {
     this.host.setAttribute("aria-busy", "false");
+    this.host.lang = currentLocale();
     const style = document.createElement("style");
     style.textContent = editorCss;
     this.root.append(style);
     const bar = document.createElement("div");
     bar.className = "bar";
     bar.setAttribute("role", "toolbar");
-    bar.setAttribute("aria-label", "レイアウト編集");
+    bar.setAttribute("aria-label", t("editorToolbar"));
     const brand = text("div", "", "brand");
-    brand.append(text("span", "↔", "logo"), text("span", "WebRetune"));
+    brand.append(text("span", "↔", "logo"), text("span", t("extensionName")));
     bar.append(brand);
     const b = (name: string, run: () => void | Promise<void>, cls = "") =>
       button(name, () => this.run(run), cls);
     bar.append(
-      b("選択", () => {
+      b(t("select"), () => {
         this.select(null);
         this.rulesVisible = false;
         this.render();
@@ -119,27 +121,29 @@ export class Editor {
       text("span", "", "separator"),
       b("↶", () => this.api.undo()),
       b("↷", () => this.api.redo()),
-      b("保存済み", () => {
+      b(t("saved"), () => {
         this.rulesVisible = !this.rulesVisible;
         this.render();
       }),
-      b("一時停止", () =>
+      b(t("pause"), () =>
         this.api.setSite(
           this.api.state().sites[location.origin]?.enabled === false,
         ),
       ),
-      b("完了", () => this.api.finish(), "primary"),
+      b(t("done"), () => this.api.finish(), "primary"),
     );
-    (bar.children[3] as HTMLElement).setAttribute("aria-label", "元に戻す");
-    (bar.children[4] as HTMLElement).setAttribute("aria-label", "やり直す");
+    (bar.children[3] as HTMLElement).setAttribute("aria-label", t("undo"));
+    (bar.children[3] as HTMLElement).dataset.action = "undo";
+    (bar.children[4] as HTMLElement).setAttribute("aria-label", t("redo"));
+    (bar.children[4] as HTMLElement).dataset.action = "redo";
     this.panel = document.createElement("section");
     this.panel.className = "panel";
-    this.panel.setAttribute("aria-label", "編集パネル");
+    this.panel.setAttribute("aria-label", t("editorPanel"));
     const head = text("div", "", "panel-head");
     const title = text("div");
     title.append(
-      text("div", "LAYOUT INSPECTOR", "eyebrow"),
-      text("strong", "レイアウトを、自分の形に。"),
+      text("div", t("layoutInspector"), "eyebrow"),
+      text("strong", t("editorHeading")),
     );
     const tools = text("div");
     tools.append(
@@ -161,11 +165,11 @@ export class Editor {
     );
     (tools.children[0] as HTMLElement).setAttribute(
       "aria-label",
-      "パネルを左右に移動",
+      t("movePanel"),
     );
     (tools.children[1] as HTMLElement).setAttribute(
       "aria-label",
-      "パネルを折り畳む",
+      t("collapsePanel"),
     );
     head.append(title, tools);
     this.body = text("div", "", "panel-body");
@@ -179,20 +183,25 @@ export class Editor {
     this.toast.setAttribute("role", "status");
     this.toast.setAttribute("aria-live", "polite");
     this.insertion = text("div", "", "insert");
-    for (const axis of ["width", "height"] as const) {
+    for (const axis of ["width", "height", "both"] as const) {
       const h = button("", () => {});
       h.className = "handle";
       h.dataset.axis = axis;
       h.setAttribute(
         "aria-label",
-        axis === "width" ? "横幅をドラッグ" : "高さをドラッグ",
+        axis === "both"
+          ? t("dragBoth")
+          : axis === "width"
+            ? t("dragWidth")
+            : t("dragHeight"),
       );
+      h.title = h.getAttribute("aria-label")!;
       h.addEventListener("pointerdown", (e) => this.beginResize(e, axis, h));
       this.outline.append(h);
     }
     const move = button("⠿", () => {});
     move.className = "handle move";
-    move.setAttribute("aria-label", "並び替えをドラッグ");
+    move.setAttribute("aria-label", t("dragReorder"));
     move.addEventListener("pointerdown", (e) => this.beginMove(e, move));
     this.outline.append(move);
     this.root.append(
@@ -300,7 +309,7 @@ export class Editor {
     try {
       await action();
     } catch (e) {
-      this.notify(e instanceof Error ? e.message : "操作に失敗しました。");
+      this.notify(e instanceof Error ? e.message : t("editorOperationFailed"));
     } finally {
       this.busy = false;
       this.host.setAttribute("aria-busy", "false");
@@ -308,6 +317,41 @@ export class Editor {
       this.render();
       this.scheduleFrame();
     }
+  }
+  updateLanguage() {
+    this.cancel(false);
+    this.host.lang = currentLocale();
+    const bar = this.root.querySelector(".bar")!;
+    bar.setAttribute("aria-label", t("editorToolbar"));
+    (bar.children[1] as HTMLElement).textContent = t("select");
+    (bar.children[3] as HTMLElement).setAttribute("aria-label", t("undo"));
+    (bar.children[4] as HTMLElement).setAttribute("aria-label", t("redo"));
+    (bar.children[5] as HTMLElement).textContent = t("saved");
+    (bar.children[7] as HTMLElement).textContent = t("done");
+    this.panel.setAttribute("aria-label", t("editorPanel"));
+    this.panel.querySelector(".eyebrow")!.textContent = t("layoutInspector");
+    this.panel.querySelector(".panel-head strong")!.textContent =
+      t("editorHeading");
+    const tools = this.panel.querySelectorAll(".panel-head button");
+    tools[0].setAttribute("aria-label", t("movePanel"));
+    tools[1].setAttribute("aria-label", t("collapsePanel"));
+    this.outline
+      .querySelector('[data-axis="width"]')!
+      .setAttribute("aria-label", t("dragWidth"));
+    this.outline
+      .querySelector('[data-axis="height"]')!
+      .setAttribute("aria-label", t("dragHeight"));
+    this.outline
+      .querySelector('[data-axis="both"]')!
+      .setAttribute("aria-label", t("dragBoth"));
+    this.outline.querySelectorAll<HTMLElement>("[data-axis]").forEach((h) => {
+      h.title = h.getAttribute("aria-label")!;
+    });
+    this.outline
+      .querySelector(".move")!
+      .setAttribute("aria-label", t("dragReorder"));
+    this.render();
+    this.notify(t("languageChanged"));
   }
   notify(message: string) {
     this.toast.textContent = message;
@@ -328,7 +372,7 @@ export class Editor {
     this.cancel();
     this.select(null);
     this.rebind = null;
-    this.notify("ページが切り替わったため選択を解除しました。");
+    this.notify(t("routeChanged"));
   }
   private select(el: HTMLElement | null) {
     if (
@@ -340,7 +384,7 @@ export class Editor {
     this.cancel(false);
     this.selected = el;
     this.hover = null;
-    this.pendingPlan = null;
+    this.pendingPlans = null;
     this.rulesVisible = false;
     this.resizeObserver.disconnect();
     if (el) this.resizeObserver.observe(el);
@@ -371,7 +415,7 @@ export class Editor {
       this.cancel();
       this.selected = null;
       this.render();
-      this.notify("選択した要素が削除されました。");
+      this.notify(t("selectedRemoved"));
     }
     this.position(this.outline, this.selected);
     this.position(
@@ -394,7 +438,7 @@ export class Editor {
   }
   private reorderReason() {
     try {
-      if (!this.selected) return "未選択";
+      if (!this.selected) return t("noSelection");
       reorderGroup(this.selected);
       return "";
     } catch (e) {
@@ -407,23 +451,23 @@ export class Editor {
     const state = this.api.state();
     const h = this.api.history();
     this.root.querySelector<HTMLButtonElement>(
-      '[aria-label="元に戻す"]',
+      '[data-action="undo"]',
     )!.disabled = !h.undo || this.busy;
     this.root.querySelector<HTMLButtonElement>(
-      '[aria-label="やり直す"]',
+      '[data-action="redo"]',
     )!.disabled = !h.redo || this.busy;
     const pause = this.root.querySelector(".bar")!
       .children[6] as HTMLButtonElement;
-    pause.textContent = this.paused ? "再開" : "一時停止";
+    pause.textContent = this.paused ? t("resume") : t("pause");
     if (this.rulesVisible) {
       this.renderRules();
       return;
     }
     if (this.paused) {
       this.body.append(
-        text("div", "このサイトの変更を一時停止しています。", "notice"),
+        text("div", t("sitePaused"), "notice"),
         button(
-          "変更の適用を再開",
+          t("resumeChanges"),
           () => this.run(() => this.api.setSite(true)),
           "primary",
         ),
@@ -434,22 +478,10 @@ export class Editor {
       const empty = text("div", "", "empty");
       empty.append(
         text("div", "⌖", "icon"),
-        text(
-          "strong",
-          this.rebind ? "新しい対象をクリック" : "変えたい場所をクリック",
-        ),
-        text(
-          "p",
-          this.rebind
-            ? "選択後に「この対象に結び直す」を押してください。"
-            : "本文やサイドバーを選んで、端をドラッグ。幅も余白も、思いのままに。",
-          "hint",
-        ),
+        text("strong", this.rebind ? t("pickReplacement") : t("pickElement")),
+        text("p", this.rebind ? t("rebindHelp") : t("pickHelp"), "hint"),
       );
-      this.body.append(
-        empty,
-        text("div", "Esc で選択解除・終了  /  ⌘ Ctrl + Z で元に戻す", "meta"),
-      );
+      this.body.append(empty, text("div", t("keyboardHelp"), "meta"));
       return;
     }
     const el = this.selected,
@@ -463,14 +495,19 @@ export class Editor {
       text("code", label, "selector"),
       text(
         "div",
-        `${round(r.width)} × ${round(r.height)} px · 親: ${getComputedStyle(el.parentElement!).display}`,
+        t(
+          "elementDimensions",
+          round(r.width),
+          round(r.height),
+          getComputedStyle(el.parentElement!).display,
+        ),
         "meta",
       ),
     );
     const ancestors = text("div", "", "actions");
     ancestors.append(
-      button("↑ 親を選択", () => this.select(el.parentElement)),
-      button("↓ 子を選択", () =>
+      button(t("selectParent"), () => this.select(el.parentElement)),
+      button(t("selectChild"), () =>
         this.select(
           Array.from(el.children).find(
             (n): n is HTMLElement =>
@@ -483,31 +520,29 @@ export class Editor {
     if (this.rebind) {
       this.body.append(
         button(
-          "この対象に結び直す",
+          t("rebindTarget"),
           () =>
             this.run(async () => {
               const old = this.rebind!;
               if (locate(el).parentLayout !== old.locator.parentLayout)
-                throw new Error(
-                  "元の対象と同じ種類の親レイアウトを選んでください。",
-                );
+                throw new Error(t("rebindLayoutMismatch"));
               await this.api.write({
                 before: [old],
                 after: [{ ...old, locator: locate(el) }],
               });
               this.rebind = null;
-              this.notify("対象を更新しました。");
+              this.notify(t("targetUpdated"));
             }),
           "primary",
         ),
       );
     }
     const scope = document.createElement("select");
-    scope.setAttribute("aria-label", "変更の保存範囲");
+    scope.setAttribute("aria-label", t("saveScopeLabel"));
     for (const [value, name] of [
-      ["page", "このページだけ"],
-      ["path-prefix", "このパス配下"],
-      ["origin", "このサイト全体"],
+      ["page", t("scopePageOnly")],
+      ["path-prefix", t("scopeThisPath")],
+      ["origin", t("scopeThisSite")],
     ]) {
       const o = new Option(name, value);
       scope.append(o);
@@ -517,15 +552,15 @@ export class Editor {
       this.scopeKind = scope.value as Scope["kind"];
     });
     this.body.append(
-      text("h3", "保存する範囲"),
+      text("h3", t("saveScopeHeading")),
       scope,
-      text("p", "URLのクエリ・#以降は区別しません。", "hint"),
+      text("p", t("queryHashHelp"), "hint"),
     );
     const reason = unsupported(el);
     if (reason) this.body.append(text("div", reason, "notice"));
     for (const [axis, name] of [
-      ["width", "横幅"],
-      ["height", "高さ"],
+      ["width", t("width")],
+      ["height", t("height")],
     ] as const) {
       const row = text("div", "", "row");
       const id = `fl-${axis}`;
@@ -540,14 +575,14 @@ export class Editor {
       input.value = String(Math.round(r[axis]));
       input.setAttribute("aria-label", name);
       input.disabled = !!reason;
-      const apply = button("適用", () =>
+      const apply = button(t("apply"), () =>
         this.run(async () => {
           input.blur();
           await this.resize(el, axis, Number(input.value));
         }),
       );
       apply.disabled = !!reason;
-      apply.setAttribute("aria-label", `${name}を適用`);
+      apply.setAttribute("aria-label", t("applyDimension", name));
       input.addEventListener("keydown", (e) => {
         if (e.key === "Enter") {
           e.preventDefault();
@@ -559,26 +594,27 @@ export class Editor {
     }
     this.body.append(
       text("div", `min-width ${s.minWidth} / max-width ${s.maxWidth}`, "meta"),
+      ...(!reason ? [text("p", t("resizeHelp"), "hint")] : []),
     );
-    if (this.pendingPlan) {
+    if (this.pendingPlans) {
       this.renderPlan();
       return;
     }
     const spacing = document.createElement("details");
-    spacing.append(text("summary", "余白を調整"));
+    spacing.append(text("summary", t("adjustSpacing")));
     for (const [kind, name] of [
-      ["padding", "内側"],
-      ["margin", "外側"],
+      ["padding", t("padding")],
+      ["margin", t("margin")],
     ] as const)
       for (const [side, jp] of [
-        ["top", "上"],
-        ["right", "右"],
-        ["bottom", "下"],
-        ["left", "左"],
+        ["top", t("top")],
+        ["right", t("right")],
+        ["bottom", t("bottom")],
+        ["left", t("left")],
       ] as const) {
         const property = `${kind}-${side}` as Declaration["property"];
         const row = text("div", "", "row");
-        const lab = text("label", `${name}・${jp}`);
+        const lab = text("label", t("spacingLabel", name, jp));
         const id = `fl-${property}`;
         lab.setAttribute("for", id);
         const input = document.createElement("input");
@@ -587,13 +623,13 @@ export class Editor {
         input.min = kind === "padding" ? "0" : "-200";
         input.max = "1000";
         input.value = String(px(s.getPropertyValue(property)));
-        input.setAttribute("aria-label", `${name}の余白・${jp}`);
+        input.setAttribute("aria-label", t("spacingInputLabel", name, jp));
         const slider = document.createElement("input");
         slider.type = "range";
         slider.min = kind === "padding" ? "0" : "-100";
         slider.max = "150";
         slider.value = input.value;
-        slider.setAttribute("aria-label", `${name}の余白・${jp} スライダー`);
+        slider.setAttribute("aria-label", t("spacingSliderLabel", name, jp));
         slider.addEventListener("input", () => {
           input.value = slider.value;
         });
@@ -612,16 +648,14 @@ export class Editor {
         row.append(lab, slider, input);
         spacing.append(row);
       }
-    spacing.append(
-      text("p", "autoの余白を数値にすると配置が変わる場合があります。", "hint"),
-    );
+    spacing.append(text("p", t("autoMarginHelp"), "hint"));
     this.body.append(spacing);
     const actions = text("div", "", "actions");
     const hide = button(
-      "非表示にする",
+      t("hide"),
       () =>
         this.run(async () => {
-          if (!canHide(el)) throw new Error("この要素は非表示にできません。");
+          if (!canHide(el)) throw new Error(t("cannotHide"));
           await this.api.commit(
             [
               {
@@ -632,7 +666,7 @@ export class Editor {
             this.scope(),
           );
           this.select(null);
-          this.notify("非表示にしました。「保存済み」から復元できます。");
+          this.notify(t("hiddenNotice"));
         }),
       "danger",
     );
@@ -642,8 +676,8 @@ export class Editor {
     const reorder = text("div", "", "actions");
     const disabled = !!this.reorderReason();
     for (const [offset, label] of [
-      [-1, "← 前へ"],
-      [1, "後ろへ →"],
+      [-1, t("moveEarlier")],
+      [1, t("moveLater")],
     ] as const) {
       const b = button(label, () => this.run(() => this.reorder(el, offset)));
       b.disabled = disabled;
@@ -653,12 +687,10 @@ export class Editor {
       reorder,
       text(
         "p",
-        disabled
-          ? this.reorderReason()
-          : "並び替えは表示順のみ変更します。読み上げ・Tabの順番は変わりません。",
+        disabled ? this.reorderReason() : t("reorderWarning"),
         "order-note",
       ),
-      text("div", "変更は操作ごとに端末内へ保存されます。", "foot"),
+      text("div", t("localSaveHelp"), "foot"),
     );
   }
   private scope() {
@@ -672,34 +704,31 @@ export class Editor {
     this.api.clear();
     const plan = resizePlan(el, axis, desired);
     if (plan.candidates.length) {
-      this.pendingPlan = plan;
+      this.pendingPlans = [plan];
       this.render();
       return;
     }
-    await this.applyPlan(plan);
+    await this.applyPlans([plan]);
   }
   private renderPlan() {
-    const plan = this.pendingPlan!;
+    const plans = this.pendingPlans!;
     const selected = this.selected!;
-    this.body.append(
-      text(
-        "div",
-        "寸法の上限・下限を変更する候補があります。親要素を変更すると、その中の他の内容にも影響します。",
-        "notice",
-      ),
-    );
+    this.body.append(text("div", t("constraintHelp"), "notice"));
     const choices: {
       input: HTMLInputElement;
       candidate: ResizePlan["candidates"][number];
     }[] = [];
-    for (const candidate of plan.candidates) {
+    for (const candidate of plans.flatMap((plan) => plan.candidates)) {
       const row = text("div", "", "candidate");
       const label = text("label");
       const input = document.createElement("input");
       input.type = "checkbox";
       input.setAttribute(
         "aria-label",
-        `${candidate.element === selected ? "対象" : "親要素"}の制限変更を承認`,
+        t(
+          "approveConstraint",
+          candidate.element === selected ? t("target") : t("parentElement"),
+        ),
       );
       const info = text("div");
       let selector = candidate.element.tagName.toLowerCase();
@@ -709,7 +738,7 @@ export class Editor {
       info.append(
         text("code", selector),
         text("div", `${candidate.current} → ${candidate.value}`),
-        button("対象を見る", () => {
+        button(t("showTarget"), () => {
           this.hover = candidate.element;
           this.scheduleFrame();
         }),
@@ -722,73 +751,72 @@ export class Editor {
     const actions = text("div", "", "actions");
     actions.append(
       button(
-        "承認した変更を適用",
+        t("applyApproved"),
         () =>
           this.run(async () => {
             if (choices.some((c) => !c.input.checked))
-              throw new Error(
-                "必要な制限変更をすべて確認し、チェックしてください。",
-              );
+              throw new Error(t("approveAllHelp"));
             const all = [
-              ...plan.patches,
+              ...plans.flatMap((plan) => plan.patches),
               ...choices.map((c) => ({
                 element: c.candidate.element,
                 declarations: c.candidate.declarations,
               })),
             ];
+            const oldScroll = document.documentElement.scrollWidth;
+            this.api.preview(all);
             const parent = selected.parentElement!,
               ps = getComputedStyle(parent),
               s = getComputedStyle(selected);
-            const oldScroll = document.documentElement.scrollWidth;
-            this.api.preview(all);
             const available =
               parent.clientWidth -
               px(ps.paddingLeft) -
               px(ps.paddingRight) -
               px(s.marginLeft) -
               px(s.marginRight);
-            const expected =
-              plan.axis === "width"
-                ? Math.min(
-                    Number.parseFloat(
-                      plan.patches[0].declarations[0].value.replace("min(", ""),
-                    ) +
-                      (getComputedStyle(selected).boxSizing === "content-box"
-                        ? px(s.paddingLeft) +
-                          px(s.paddingRight) +
-                          px(s.borderLeftWidth) +
-                          px(s.borderRightWidth)
-                        : 0),
-                    available,
-                  )
-                : plan.expected;
-            const check = { ...plan, expected };
-            const error = validateResize(selected, check, oldScroll);
+            const error = plans
+              .map((plan) =>
+                validateResize(
+                  selected,
+                  {
+                    ...plan,
+                    expected:
+                      plan.axis === "width"
+                        ? Math.min(plan.requested, Math.max(24, available))
+                        : plan.requested,
+                  },
+                  oldScroll,
+                ),
+              )
+              .find(Boolean);
             this.api.clear();
             if (error) throw new Error(error);
             await this.api.commit(all, this.scope(), crypto.randomUUID());
-            this.pendingPlan = null;
-            this.notify("制限の変更とリサイズを保存しました。");
+            this.pendingPlans = null;
+            this.notify(t("constraintsSaved"));
           }),
         "primary",
       ),
-      button("キャンセル", () => {
-        this.pendingPlan = null;
+      button(t("cancel"), () => {
+        this.pendingPlans = null;
         this.api.clear();
         this.render();
       }),
     );
     this.body.append(actions);
   }
-  private async applyPlan(plan: ResizePlan) {
+  private async applyPlans(plans: ResizePlan[]) {
     const scroll = document.documentElement.scrollWidth;
-    this.api.preview(plan.patches);
-    const error = validateResize(plan.patches[0].element, plan, scroll);
+    const patches = plans.flatMap((plan) => plan.patches);
+    this.api.preview(patches);
+    const error = plans
+      .map((plan) => validateResize(plan.patches[0].element, plan, scroll))
+      .find(Boolean);
     this.api.clear();
     if (error) throw new Error(error);
-    await this.api.commit(plan.patches, this.scope());
-    this.pendingPlan = null;
-    this.notify("変更を保存しました。");
+    await this.api.commit(patches, this.scope());
+    this.pendingPlans = null;
+    this.notify(t("changeSaved"));
   }
   private async spacing(
     el: HTMLElement,
@@ -800,7 +828,7 @@ export class Editor {
       value > 1000 ||
       value < (property.startsWith("padding") ? 0 : -200)
     )
-      throw new Error("余白の値が範囲外です。");
+      throw new Error(t("invalidSpacing"));
     const patch = {
       element: el,
       declarations: [{ property, value: `${round(value)}px` }],
@@ -813,9 +841,9 @@ export class Editor {
         Math.max(document.documentElement.clientWidth, scroll) + 2 ||
       Math.abs(px(s.getPropertyValue(property)) - value) > 2;
     this.api.clear();
-    if (failed) throw new Error("この余白は安全に適用できませんでした。");
+    if (failed) throw new Error(t("unsafeSpacing"));
     await this.api.commit([patch], this.scope());
-    this.notify("余白を保存しました。");
+    this.notify(t("spacingSaved"));
   }
   private async reorder(el: HTMLElement, offset: number) {
     const group = reorderGroup(el),
@@ -832,7 +860,7 @@ export class Editor {
         (el) => el.isConnected && el.parentElement === group[0].parentElement,
       )
     )
-      throw new Error("並び替え中にグループが変わりました。");
+      throw new Error(t("reorderGroupChanged"));
     await this.api.commit(
       group.map((element, index) => ({
         element,
@@ -841,26 +869,29 @@ export class Editor {
       this.scope(),
       crypto.randomUUID(),
     );
-    this.notify("表示順を保存しました。");
+    this.notify(t("orderSaved"));
   }
   private beginResize(
     e: PointerEvent,
-    axis: "width" | "height",
+    axis: "width" | "height" | "both",
     handle: HTMLElement,
   ) {
     e.preventDefault();
     e.stopPropagation();
-    if (!this.selected || this.busy || this.paused) return;
+    if (e.button !== 0 || !this.selected || this.busy || this.paused) return;
     this.cancel(false);
     this.suppressClick = true;
-    const size = this.selected.getBoundingClientRect()[axis];
+    const rect = this.selected.getBoundingClientRect();
+    const size = { width: rect.width, height: rect.height };
+    const axes: ("width" | "height")[] =
+      axis === "both" ? ["width", "height"] : [axis];
     try {
-      const plan = resizePlan(this.selected, axis, size);
+      const plans = axes.map((a) => resizePlan(this.selected!, a, size[a]));
       this.dragging = {
-        axis,
-        start: axis === "width" ? e.clientX : e.clientY,
+        axes,
+        start: { x: e.clientX, y: e.clientY },
         size,
-        plan,
+        plans,
         pointerId: e.pointerId,
         handle,
         scroll: document.documentElement.scrollWidth,
@@ -896,19 +927,32 @@ export class Editor {
         this.cancel();
         return;
       }
-      const delta = (d.axis === "width" ? clientX : clientY) - d.start;
       try {
-        d.plan = resizePlan(
-          this.selected,
-          d.axis,
-          Math.max(24, Math.min(20000, d.size + delta)),
+        d.plans = d.axes.map((axis) =>
+          resizePlan(
+            this.selected!,
+            axis,
+            Math.max(
+              24,
+              Math.min(
+                20000,
+                d.size[axis] +
+                  (axis === "width"
+                    ? clientX - d.start.x
+                    : clientY - d.start.y),
+              ),
+            ),
+          ),
         );
-        if (!d.plan.candidates.length) {
-          this.api.preview(d.plan.patches);
+        if (!d.plans.some((plan) => plan.candidates.length)) {
+          this.api.preview(d.plans.flatMap((plan) => plan.patches));
           this.scheduleFrame();
         } else {
           this.api.clear();
-          this.measure.textContent = `制限の確認が必要 · ${Math.round(d.size + delta)}px`;
+          this.measure.textContent = t(
+            "constraintPending",
+            d.plans.map((plan) => Math.round(plan.requested)).join(" × "),
+          );
         }
       } catch (error) {
         this.cancel();
@@ -945,17 +989,25 @@ export class Editor {
       } catch {}
       this.api.clear();
       if (d.url !== location.href || d.revision !== this.api.state().revision) {
-        this.notify("ページまたは保存状態が変わったため取り消しました。");
+        this.notify(t("contextChanged"));
+        return;
+      }
+      if (
+        d.plans.every(
+          (plan) => Math.abs(plan.requested - d.size[plan.axis]) < 0.5,
+        )
+      ) {
+        this.scheduleFrame();
         return;
       }
       await this.run(async () => {
         if (!this.selected?.isConnected) return;
-        if (d.plan.candidates.length) {
-          this.pendingPlan = d.plan;
+        if (d.plans.some((plan) => plan.candidates.length)) {
+          this.pendingPlans = d.plans;
           this.render();
           return;
         }
-        await this.applyPlan(d.plan);
+        await this.applyPlans(d.plans);
       });
     } else if (this.moving) {
       const m = this.moving;
@@ -970,13 +1022,13 @@ export class Editor {
           m.revision !== this.api.state().revision ||
           !this.selected
         )
-          throw new Error("ページまたは保存状態が変わったため取り消しました。");
+          throw new Error(t("contextChanged"));
         const current = reorderGroup(this.selected);
         if (
           current.length !== m.group.length ||
           current.some((el, i) => el !== m.group[i])
         )
-          throw new Error("グループが変わったため取り消しました。");
+          throw new Error(t("groupChangedCancel"));
         const group = m.group.filter((el) => el !== this.selected);
         group.splice(m.target, 0, this.selected);
         await this.saveOrder(group);
@@ -999,9 +1051,7 @@ export class Editor {
         handle,
       };
       handle.setPointerCapture(e.pointerId);
-      this.notify(
-        "表示順だけを変更します。読み上げ・Tabの順番は変わりません。",
-      );
+      this.notify(t("dragOrderWarning"));
     } catch (error) {
       this.notify((error as Error).message);
     }
@@ -1018,10 +1068,10 @@ export class Editor {
         } catch {}
     this.dragging = null;
     this.moving = null;
-    this.pendingPlan = null;
+    this.pendingPlans = null;
     this.api.clear();
     this.insertion.style.display = "none";
-    if (show && dragging) this.notify("操作を取り消しました。");
+    if (show && dragging) this.notify(t("operationCanceled"));
     this.scheduleFrame();
   }
   private key(e: KeyboardEvent) {
@@ -1038,7 +1088,7 @@ export class Editor {
     if (e.key === "Escape") {
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (this.dragging || this.moving || this.pendingPlan) {
+      if (this.dragging || this.moving || this.pendingPlans) {
         this.cancel();
         this.render();
       } else if (this.selected) this.select(null);
@@ -1054,24 +1104,23 @@ export class Editor {
     }
   }
   private renderRules() {
-    this.body.append(text("h3", "このページに適用される変更"));
+    this.body.append(text("h3", t("pageChanges")));
     const rules = this.api
       .state()
       .rules.filter((r) => matches(r.scope, location.href));
-    if (!rules.length)
-      this.body.append(text("p", "保存済みの変更はありません。", "hint"));
+    if (!rules.length) this.body.append(text("p", t("noPageChanges"), "hint"));
     for (const rule of rules) {
       const card = text("div", "", "rule");
       const status = rule.enabled
         ? this.paused
-          ? "サイト一時停止"
-          : (this.api.engine.statuses.get(rule.id) ?? "待機中")
-        : "変更無効";
+          ? t("sitePausedStatus")
+          : t(this.api.engine.statuses.get(rule.id) ?? "pendingStatus")
+        : t("disabledStatus");
       card.append(
         text("code", rule.locator.selectors[0]),
         text(
           "div",
-          `${rule.scope.kind === "page" ? "ページ" : rule.scope.kind === "origin" ? "サイト全体" : "パス配下"} · ${status}`,
+          `${rule.scope.kind === "page" ? t("scopePage") : rule.scope.kind === "origin" ? t("scopeSite") : t("scopePath")} · ${status}`,
           "meta",
         ),
         text(
@@ -1082,7 +1131,7 @@ export class Editor {
       );
       const actions = text("div", "", "actions");
       actions.append(
-        button(rule.enabled ? "無効化" : "有効化", () =>
+        button(rule.enabled ? t("disable") : t("enable"), () =>
           this.run(() => {
             const group = rule.groupId
               ? this.api.state().rules.filter((r) => r.groupId === rule.groupId)
@@ -1093,13 +1142,13 @@ export class Editor {
             });
           }),
         ),
-        button("再選択", () => {
+        button(t("reselect"), () => {
           this.rebind = rule;
           this.rulesVisible = false;
           this.select(null);
         }),
         button(
-          rule.groupId ? "グループ解除" : "解除",
+          rule.groupId ? t("removeGroupShort") : t("remove"),
           () =>
             this.run(async () => {
               const before = rule.groupId
@@ -1108,7 +1157,7 @@ export class Editor {
                     .rules.filter((r) => r.groupId === rule.groupId)
                 : [rule];
               await this.api.write({ before, after: [] });
-              this.notify("変更を解除しました。");
+              this.notify(t("changeRemoved"));
             }),
           "danger",
         ),
@@ -1118,34 +1167,30 @@ export class Editor {
     }
     if (rules.length)
       this.body.append(
-        button("このページの変更をリセット", () => {
+        button(t("resetPage"), () => {
           this.body.replaceChildren(
-            text("h3", "次の変更を削除します"),
-            text(
-              "p",
-              "サイト全体・パス配下のルールは他のページにも影響します。",
-              "notice",
-            ),
+            text("h3", t("resetConfirmHeading")),
+            text("p", t("resetScopeWarning"), "notice"),
           );
           for (const rule of rules)
             this.body.append(
               text(
                 "div",
-                `${rule.locator.selectors[0]} · ${rule.scope.kind}`,
+                `${rule.locator.selectors[0]} · ${rule.scope.kind === "page" ? t("scopePage") : rule.scope.kind === "origin" ? t("scopeSite") : t("scopePath")}`,
                 "rule",
               ),
             );
           this.body.append(
             button(
-              `${rules.length}件を削除する`,
+              t("deleteCount", rules.length),
               () =>
                 this.run(async () => {
                   await this.api.write({ before: rules, after: [] });
-                  this.notify("変更をリセットしました。");
+                  this.notify(t("changesReset"));
                 }),
               "danger",
             ),
-            button("戻る", () => this.render()),
+            button(t("back"), () => this.render()),
           );
         }),
       );

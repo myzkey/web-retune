@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import type { ElementLocator, LayoutRule, Declaration } from "./model";
 import { activeRules, type RootState } from "./model";
 export const layoutOf = (el: Element | null): string => {
@@ -31,10 +32,7 @@ export function locate(el: HTMLElement): ElementLocator {
     const all = document.querySelectorAll(s);
     return all.length === 1 && all[0] === el;
   });
-  if (!selector)
-    throw new Error(
-      "この要素を安全に記録できません。一意に特定できる親要素を選んでください。",
-    );
+  if (!selector) throw new Error(t("unsafeLocator"));
   return {
     selectors: [selector],
     tagName: el.tagName.toLowerCase(),
@@ -42,19 +40,26 @@ export function locate(el: HTMLElement): ElementLocator {
     parentLayout: layoutOf(el.parentElement),
   };
 }
+export type ResolutionStatus =
+  | "applied"
+  | "invalidLocatorStatus"
+  | "missingTargetStatus"
+  | "ambiguousTargetStatus"
+  | "changedStructureStatus"
+  | "changedGroupStatus";
 export interface Resolution {
   element?: HTMLElement;
-  status: string;
+  status: ResolutionStatus;
 }
 export function resolve(locator: ElementLocator): Resolution {
   let found: NodeListOf<Element>;
   try {
     found = document.querySelectorAll(locator.selectors[0]);
   } catch {
-    return { status: "対象の記録が不正" };
+    return { status: "invalidLocatorStatus" };
   }
-  if (!found.length) return { status: "対象未発見" };
-  if (found.length !== 1) return { status: "候補複数・再選択が必要" };
+  if (!found.length) return { status: "missingTargetStatus" };
+  if (found.length !== 1) return { status: "ambiguousTargetStatus" };
   const el = found[0];
   if (
     !(el instanceof HTMLElement) ||
@@ -62,7 +67,7 @@ export function resolve(locator: ElementLocator): Resolution {
     el.parentElement?.tagName.toLowerCase() !== locator.parentTagName ||
     layoutOf(el.parentElement) !== locator.parentLayout
   )
-    return { status: "構造変更・再選択が必要" };
+    return { status: "changedStructureStatus" };
   if (locator.siblingSelectors) {
     const parent = el.parentElement;
     if (
@@ -73,16 +78,16 @@ export function resolve(locator: ElementLocator): Resolution {
         return nodes.length !== 1 || nodes[0].parentElement !== parent;
       })
     )
-      return { status: "兄弟グループ変更・再選択が必要" };
+      return { status: "changedGroupStatus" };
   }
-  return { element: el, status: "適用中" };
+  return { element: el, status: "applied" };
 }
 export class StyleEngine {
   private sheet = new CSSStyleSheet();
   readonly attribute = `data-flexible-layout-${crypto.randomUUID().slice(0, 8)}`;
   private markers = new Map<HTMLElement, string>();
   private text = "";
-  readonly statuses = new Map<string, string>();
+  readonly statuses = new Map<string, ResolutionStatus>();
   readonly resolved = new Map<string, HTMLElement>();
   constructor() {
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, this.sheet];
@@ -177,7 +182,7 @@ export function unsupported(el: HTMLElement): string | undefined {
       "OPTION",
     ].includes(el.tagName)
   )
-    return "この種類の要素は編集対象外です。親コンテナを選んでください。";
+    return t("unsupportedElement");
   const s = getComputedStyle(el),
     p = el.parentElement && getComputedStyle(el.parentElement);
   if (
@@ -187,12 +192,12 @@ export function unsupported(el: HTMLElement): string | undefined {
     s.display.includes("grid") ||
     p?.display.includes("grid")
   )
-    return "この配置は初期版のリサイズ対象外です。Blockまたは単純なFlexを選んでください。";
+    return t("unsupportedLayout");
   if (
     p?.display.includes("flex") &&
     (p.flexDirection !== "row" || p.flexWrap !== "nowrap")
   )
-    return "折り返し・逆方向・縦方向のFlexは初期版の対象外です。";
+    return t("unsupportedFlex");
   for (let node: HTMLElement | null = el; node; node = node.parentElement) {
     const c = getComputedStyle(node);
     if (
@@ -201,7 +206,7 @@ export function unsupported(el: HTMLElement): string | undefined {
       c.direction !== "ltr" ||
       (c.zoom !== "normal" && c.zoom !== "1")
     )
-      return "変形・縦書き・右から左の配置は初期版の対象外です。";
+      return t("unsupportedTransform");
   }
   return undefined;
 }
@@ -212,6 +217,7 @@ export interface Patch {
 export interface ResizePlan {
   patches: Patch[];
   expected: number;
+  requested: number;
   axis: "width" | "height";
   candidates: {
     element: HTMLElement;
@@ -228,7 +234,7 @@ export function resizePlan(
   const reason = unsupported(el);
   if (reason) throw new Error(reason);
   if (!Number.isFinite(desired) || desired < 24 || desired > 20000)
-    throw new Error("寸法は24〜20,000pxで指定してください。");
+    throw new Error(t("invalidDimensions"));
   const s = getComputedStyle(el),
     parent = el.parentElement!,
     ps = getComputedStyle(parent);
@@ -312,6 +318,7 @@ export function resizePlan(
     px(s.marginRight);
   return {
     patches: [{ element: el, declarations: [decl] }],
+    requested: desired,
     expected:
       axis === "width" ? Math.min(desired, Math.max(24, available)) : desired,
     axis,
@@ -324,7 +331,7 @@ export function validateResize(
   initialScroll: number,
   approved = false,
 ): string | undefined {
-  if (!el.isConnected) return "対象が削除されたため、変更を取り消しました。";
+  if (!el.isConnected) return t("removedCancel");
   const rect = el.getBoundingClientRect();
   const expected = approved
     ? Math.min(
@@ -333,20 +340,20 @@ export function validateResize(
       )
     : plan.expected;
   if (Math.abs(rect[plan.axis] - expected) > 2)
-    return `指定した寸法になりませんでした（目標 ${round(expected)}px / 実際 ${round(rect[plan.axis])}px）。親要素やFlexの最小幅を確認してください。`;
+    return t("resizeMismatch", round(expected), round(rect[plan.axis]));
   if (
     document.documentElement.scrollWidth >
     Math.max(document.documentElement.clientWidth, initialScroll) + 2
   )
-    return "ページ全体に横スクロールが生じるため変更を取り消しました。";
+    return t("scrollCancel");
   if (plan.axis === "height" && el.scrollHeight > el.clientHeight + 2)
-    return "内容がはみ出す高さのため変更を取り消しました。余白の調整を試してください。";
+    return t("heightCancel");
   return undefined;
 }
 export function reorderGroup(el: HTMLElement): HTMLElement[] {
   const parent = el.parentElement;
   if (!parent || layoutOf(parent) !== "flex")
-    throw new Error("並び替えは同じ親の単純なFlex要素に対応しています。");
+    throw new Error(t("reorderFlexOnly"));
   const ps = getComputedStyle(parent);
   const children = Array.from(parent.children).filter(
     (c): c is HTMLElement =>
@@ -366,15 +373,13 @@ export function reorderGroup(el: HTMLElement): HTMLElement[] {
     ) ||
     parent.closest('form,nav,[role="menu"],[role="navigation"]')
   )
-    throw new Error(
-      "このグループは並び替え対象外です。単純な非操作コンテンツに限定しています。",
-    );
+    throw new Error(t("reorderUnsupported"));
   const orders = children.map((c) => Number(getComputedStyle(c).order));
   if (
     orders.some((n) => !Number.isInteger(n) || Math.abs(n) > 1000) ||
     (orders.some((n) => n !== 0) && new Set(orders).size !== orders.length)
   )
-    throw new Error("複雑な並び順があるため並び替えできません。");
+    throw new Error(t("complexOrder"));
   return children.sort(
     (a, b) =>
       Number(getComputedStyle(a).order) - Number(getComputedStyle(b).order),

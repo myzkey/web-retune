@@ -1,3 +1,4 @@
+import { LocalizedError } from "../i18n";
 export type Scope =
   | { kind: "page" | "path-prefix"; origin: string; pathname: string }
   | { kind: "origin"; origin: string };
@@ -183,7 +184,7 @@ export function validateRule(value: unknown): asserts value is LayoutRule {
         r.scope.pathname.length > 2048 ||
         /[?#]/.test(r.scope.pathname)))
   )
-    throw new Error("保存範囲が正しくありません。");
+    throw new LocalizedError("invalidScope");
   const l = r.locator;
   if (
     !l ||
@@ -200,7 +201,7 @@ export function validateRule(value: unknown): asserts value is LayoutRule {
     !/^[a-z][a-z0-9-]*$/.test(l.parentTagName) ||
     !["block", "flex", "grid", "other"].includes(l.parentLayout)
   )
-    throw new Error("対象の記録が正しくありません。");
+    throw new LocalizedError("invalidLocator");
   if (
     l.siblingSelectors &&
     (!Array.isArray(l.siblingSelectors) ||
@@ -212,7 +213,7 @@ export function validateRule(value: unknown): asserts value is LayoutRule {
           /^[A-Za-z0-9_#. >:-]+$/.test(s),
       ))
   )
-    throw new Error("兄弟グループの記録が正しくありません。");
+    throw new LocalizedError("invalidSiblingGroup");
   if (
     !Array.isArray(r.declarations) ||
     !r.declarations.length ||
@@ -229,7 +230,7 @@ export function validateRule(value: unknown): asserts value is LayoutRule {
     !Number.isFinite(Date.parse(r.updatedAt)) ||
     (r.groupId !== undefined && !/^[\w-]{1,80}$/.test(r.groupId))
   )
-    throw new Error("変更内容が正しくありません。");
+    throw new LocalizedError("invalidChange");
 }
 export function validateState(value: unknown): asserts value is RootState {
   const s = value as RootState;
@@ -244,9 +245,7 @@ export function validateState(value: unknown): asserts value is RootState {
     typeof s.sites !== "object" ||
     Array.isArray(s.sites)
   )
-    throw new Error(
-      "保存形式に対応していません。データを保護するため変更を停止しました。",
-    );
+    throw new LocalizedError("unsupportedSchema");
   s.rules.forEach(validateRule);
   if (
     new Set(s.rules.map((r) => r.id)).size !== s.rules.length ||
@@ -255,7 +254,7 @@ export function validateState(value: unknown): asserts value is RootState {
         !supportedUrl(origin) || !v || typeof v.enabled !== "boolean",
     )
   )
-    throw new Error("保存データに不整合があります。");
+    throw new LocalizedError("inconsistentState");
 }
 export function transact(
   state: RootState,
@@ -264,38 +263,36 @@ export function transact(
   origin?: string,
 ): RootState {
   if (state.revision !== baseRevision)
-    throw new Error(
-      "別のタブで変更されました。最新の状態を読み込みました。内容を確認して再操作してください。",
-    );
+    throw new LocalizedError("transactionConflict");
   if (
     !change ||
     !Array.isArray(change.before) ||
     !Array.isArray(change.after) ||
     change.before.length + change.after.length > 500
   )
-    throw new Error("操作の範囲が大きすぎます。");
+    throw new LocalizedError("transactionTooLarge");
   [...change.before, ...change.after].forEach(validateRule);
   for (const list of [change.before, change.after])
     if (new Set(list.map((r) => r.id)).size !== list.length)
-      throw new Error("変更IDが重複しています。");
+      throw new LocalizedError("duplicateId");
   const removed = new Set(change.before.map((r) => r.id));
   if (
     origin &&
     [...change.before, ...change.after].some((r) => r.scope.origin !== origin)
   )
-    throw new Error("別サイトの変更は操作できません。");
+    throw new LocalizedError("crossOriginChange");
   for (const before of change.before)
     if (
       canonical(state.rules.find((r) => r.id === before.id)) !==
       canonical(before)
     )
-      throw new Error("変更対象の状態が更新されています。");
+      throw new LocalizedError("staleChange");
   if (
     change.after.some(
       (r) => !removed.has(r.id) && state.rules.some((x) => x.id === r.id),
     )
   )
-    throw new Error("変更IDが重複しています。");
+    throw new LocalizedError("duplicateId");
   const next = copy(state);
   next.revision++;
   next.rules = next.rules

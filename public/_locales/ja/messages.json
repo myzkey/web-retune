@@ -1,0 +1,596 @@
+{
+  "applied": {
+    "message": "適用中"
+  },
+  "externalUpdate": {
+    "message": "別のタブで保存状態が変わりました。履歴を更新しました。"
+  },
+  "savingWait": {
+    "message": "保存中です。完了してから操作してください。"
+  },
+  "resumeFirst": {
+    "message": "サイトの適用を再開してください。"
+  },
+  "targetRemoved": {
+    "message": "対象が削除されました。"
+  },
+  "redone": {
+    "message": "やり直しました。"
+  },
+  "undone": {
+    "message": "元に戻しました。"
+  },
+  "siteResumed": {
+    "message": "変更の適用を再開しました。"
+  },
+  "sitePausedNotice": {
+    "message": "このサイトの変更を一時停止しました。"
+  },
+  "operationFailed": {
+    "message": "処理に失敗しました。"
+  },
+  "autoAllowed": {
+    "message": "自動適用は許可済み"
+  },
+  "autoAllow": {
+    "message": "再訪問時の自動適用を許可"
+  },
+  "pageUnsupported": {
+    "message": "このページでは編集できません"
+  },
+  "pageUnsupportedHelp": {
+    "message": "通常のhttp(s)ページで開いてください。Chrome内部ページや別拡張の画面には対応していません。"
+  },
+  "autoGrantedHelp": {
+    "message": "次回の再読み込み・再訪問から自動で復元します。Chromeのサイト権限は同じホストの別ポートにも及びます。変更ルールはoriginごとに区別します。"
+  },
+  "autoDeniedHelp": {
+    "message": "許可されませんでした。変更は保存されています。編集ボタンから一時的に適用できます。"
+  },
+  "unauthorized": {
+    "message": "許可されていないリクエストです。"
+  },
+  "usePopup": {
+    "message": "この操作はポップアップから実行してください。"
+  },
+  "unsupportedEdit": {
+    "message": "このページでは編集できません。通常のWebページで開いてください。"
+  },
+  "actionUnavailable": {
+    "message": "操作できません。"
+  },
+  "invalidSite": {
+    "message": "サイト指定が正しくありません。"
+  },
+  "siteConflict": {
+    "message": "別のタブで変更されました。再操作してください。"
+  },
+  "unknownAction": {
+    "message": "対応していない操作です。"
+  },
+  "allSites": {
+    "message": "すべてのサイト"
+  },
+  "noSavedLayouts": {
+    "message": "まだ保存した変更はありません。ページで拡張アイコンを開いて、編集を始めましょう。"
+  },
+  "resumeSite": {
+    "message": "このサイトを再開"
+  },
+  "pauseSite": {
+    "message": "このサイトを一時停止"
+  },
+  "scopeSite": {
+    "message": "サイト全体"
+  },
+  "scopePageOnly": {
+    "message": "このページだけ"
+  },
+  "scopePath": {
+    "message": "パス配下"
+  },
+  "disable": {
+    "message": "無効化"
+  },
+  "enable": {
+    "message": "有効化"
+  },
+  "scopePage": {
+    "message": "ページ"
+  },
+  "scopeWarning": {
+    "message": "適用範囲の変更は他のページにも影響します。"
+  },
+  "pathLabel": {
+    "message": "適用するパス"
+  },
+  "pathExample": {
+    "message": "適用するパス（例: /news）"
+  },
+  "invalidPath": {
+    "message": "パスは / から始め、? や # は含めないでください。"
+  },
+  "removeGroup": {
+    "message": "グループを解除"
+  },
+  "remove": {
+    "message": "解除"
+  },
+  "confirmRemove": {
+    "message": "解除を確定"
+  },
+  "unsafeLocator": {
+    "message": "この要素を安全に記録できません。一意に特定できる親要素を選んでください。"
+  },
+  "invalidLocatorStatus": {
+    "message": "対象の記録が不正"
+  },
+  "missingTargetStatus": {
+    "message": "対象未発見"
+  },
+  "ambiguousTargetStatus": {
+    "message": "候補複数・再選択が必要"
+  },
+  "changedStructureStatus": {
+    "message": "構造変更・再選択が必要"
+  },
+  "changedGroupStatus": {
+    "message": "兄弟グループ変更・再選択が必要"
+  },
+  "unsupportedElement": {
+    "message": "この種類の要素は編集対象外です。親コンテナを選んでください。"
+  },
+  "unsupportedLayout": {
+    "message": "この配置は初期版のリサイズ対象外です。Blockまたは単純なFlexを選んでください。"
+  },
+  "unsupportedFlex": {
+    "message": "折り返し・逆方向・縦方向のFlexは初期版の対象外です。"
+  },
+  "unsupportedTransform": {
+    "message": "変形・縦書き・右から左の配置は初期版の対象外です。"
+  },
+  "invalidDimensions": {
+    "message": "寸法は24〜20,000pxで指定してください。"
+  },
+  "removedCancel": {
+    "message": "対象が削除されたため、変更を取り消しました。"
+  },
+  "scrollCancel": {
+    "message": "ページ全体に横スクロールが生じるため変更を取り消しました。"
+  },
+  "heightCancel": {
+    "message": "内容がはみ出す高さのため変更を取り消しました。余白の調整を試してください。"
+  },
+  "reorderFlexOnly": {
+    "message": "並び替えは同じ親の単純なFlex要素に対応しています。"
+  },
+  "reorderUnsupported": {
+    "message": "このグループは並び替え対象外です。単純な非操作コンテンツに限定しています。"
+  },
+  "complexOrder": {
+    "message": "複雑な並び順があるため並び替えできません。"
+  },
+  "rpcUnavailable": {
+    "message": "拡張機能と通信できません。ページを再読み込みしてください。"
+  },
+  "invalidScope": {
+    "message": "保存範囲が正しくありません。"
+  },
+  "invalidLocator": {
+    "message": "対象の記録が正しくありません。"
+  },
+  "invalidSiblingGroup": {
+    "message": "兄弟グループの記録が正しくありません。"
+  },
+  "invalidChange": {
+    "message": "変更内容が正しくありません。"
+  },
+  "unsupportedSchema": {
+    "message": "保存形式に対応していません。データを保護するため変更を停止しました。"
+  },
+  "inconsistentState": {
+    "message": "保存データに不整合があります。"
+  },
+  "transactionConflict": {
+    "message": "別のタブで変更されました。最新の状態を読み込みました。内容を確認して再操作してください。"
+  },
+  "transactionTooLarge": {
+    "message": "操作の範囲が大きすぎます。"
+  },
+  "duplicateId": {
+    "message": "変更IDが重複しています。"
+  },
+  "crossOriginChange": {
+    "message": "別サイトの変更は操作できません。"
+  },
+  "staleChange": {
+    "message": "変更対象の状態が更新されています。"
+  },
+  "editorToolbar": {
+    "message": "レイアウト編集"
+  },
+  "select": {
+    "message": "選択"
+  },
+  "saved": {
+    "message": "保存済み"
+  },
+  "pause": {
+    "message": "一時停止"
+  },
+  "done": {
+    "message": "完了"
+  },
+  "undo": {
+    "message": "元に戻す"
+  },
+  "redo": {
+    "message": "やり直す"
+  },
+  "editorPanel": {
+    "message": "編集パネル"
+  },
+  "editorHeading": {
+    "message": "レイアウトを、自分の形に。"
+  },
+  "movePanel": {
+    "message": "パネルを左右に移動"
+  },
+  "collapsePanel": {
+    "message": "パネルを折り畳む"
+  },
+  "dragWidth": {
+    "message": "横幅をドラッグ"
+  },
+  "dragHeight": {
+    "message": "高さをドラッグ"
+  },
+  "dragReorder": {
+    "message": "並び替えをドラッグ"
+  },
+  "editorOperationFailed": {
+    "message": "操作に失敗しました。"
+  },
+  "routeChanged": {
+    "message": "ページが切り替わったため選択を解除しました。"
+  },
+  "selectedRemoved": {
+    "message": "選択した要素が削除されました。"
+  },
+  "noSelection": {
+    "message": "未選択"
+  },
+  "resume": {
+    "message": "再開"
+  },
+  "sitePaused": {
+    "message": "このサイトの変更を一時停止しています。"
+  },
+  "resumeChanges": {
+    "message": "変更の適用を再開"
+  },
+  "pickReplacement": {
+    "message": "新しい対象をクリック"
+  },
+  "pickElement": {
+    "message": "変えたい場所をクリック"
+  },
+  "rebindHelp": {
+    "message": "選択後に「この対象に結び直す」を押してください。"
+  },
+  "pickHelp": {
+    "message": "本文やサイドバーを選んで、端をドラッグ。幅も余白も、思いのままに。"
+  },
+  "keyboardHelp": {
+    "message": "Esc で選択解除・終了  /  ⌘ Ctrl + Z で元に戻す"
+  },
+  "selectParent": {
+    "message": "↑ 親を選択"
+  },
+  "selectChild": {
+    "message": "↓ 子を選択"
+  },
+  "rebindTarget": {
+    "message": "この対象に結び直す"
+  },
+  "rebindLayoutMismatch": {
+    "message": "元の対象と同じ種類の親レイアウトを選んでください。"
+  },
+  "targetUpdated": {
+    "message": "対象を更新しました。"
+  },
+  "saveScopeLabel": {
+    "message": "変更の保存範囲"
+  },
+  "scopeThisPath": {
+    "message": "このパス配下"
+  },
+  "scopeThisSite": {
+    "message": "このサイト全体"
+  },
+  "saveScopeHeading": {
+    "message": "保存する範囲"
+  },
+  "queryHashHelp": {
+    "message": "URLのクエリ・#以降は区別しません。"
+  },
+  "width": {
+    "message": "横幅"
+  },
+  "height": {
+    "message": "高さ"
+  },
+  "apply": {
+    "message": "適用"
+  },
+  "adjustSpacing": {
+    "message": "余白を調整"
+  },
+  "padding": {
+    "message": "内側"
+  },
+  "margin": {
+    "message": "外側"
+  },
+  "top": {
+    "message": "上"
+  },
+  "right": {
+    "message": "右"
+  },
+  "bottom": {
+    "message": "下"
+  },
+  "left": {
+    "message": "左"
+  },
+  "autoMarginHelp": {
+    "message": "autoの余白を数値にすると配置が変わる場合があります。"
+  },
+  "hide": {
+    "message": "非表示にする"
+  },
+  "cannotHide": {
+    "message": "この要素は非表示にできません。"
+  },
+  "hiddenNotice": {
+    "message": "非表示にしました。「保存済み」から復元できます。"
+  },
+  "moveEarlier": {
+    "message": "← 前へ"
+  },
+  "moveLater": {
+    "message": "後ろへ →"
+  },
+  "reorderWarning": {
+    "message": "並び替えは表示順のみ変更します。読み上げ・Tabの順番は変わりません。"
+  },
+  "localSaveHelp": {
+    "message": "変更は操作ごとに端末内へ保存されます。"
+  },
+  "constraintHelp": {
+    "message": "寸法の上限・下限を変更する候補があります。親要素を変更すると、その中の他の内容にも影響します。"
+  },
+  "target": {
+    "message": "対象"
+  },
+  "parentElement": {
+    "message": "親要素"
+  },
+  "showTarget": {
+    "message": "対象を見る"
+  },
+  "applyApproved": {
+    "message": "承認した変更を適用"
+  },
+  "approveAllHelp": {
+    "message": "必要な制限変更をすべて確認し、チェックしてください。"
+  },
+  "constraintsSaved": {
+    "message": "制限の変更とリサイズを保存しました。"
+  },
+  "cancel": {
+    "message": "キャンセル"
+  },
+  "changeSaved": {
+    "message": "変更を保存しました。"
+  },
+  "invalidSpacing": {
+    "message": "余白の値が範囲外です。"
+  },
+  "unsafeSpacing": {
+    "message": "この余白は安全に適用できませんでした。"
+  },
+  "spacingSaved": {
+    "message": "余白を保存しました。"
+  },
+  "reorderGroupChanged": {
+    "message": "並び替え中にグループが変わりました。"
+  },
+  "orderSaved": {
+    "message": "表示順を保存しました。"
+  },
+  "contextChanged": {
+    "message": "ページまたは保存状態が変わったため取り消しました。"
+  },
+  "groupChangedCancel": {
+    "message": "グループが変わったため取り消しました。"
+  },
+  "dragOrderWarning": {
+    "message": "表示順だけを変更します。読み上げ・Tabの順番は変わりません。"
+  },
+  "operationCanceled": {
+    "message": "操作を取り消しました。"
+  },
+  "pageChanges": {
+    "message": "このページに適用される変更"
+  },
+  "noPageChanges": {
+    "message": "保存済みの変更はありません。"
+  },
+  "sitePausedStatus": {
+    "message": "サイト一時停止"
+  },
+  "pendingStatus": {
+    "message": "待機中"
+  },
+  "disabledStatus": {
+    "message": "変更無効"
+  },
+  "reselect": {
+    "message": "再選択"
+  },
+  "removeGroupShort": {
+    "message": "グループ解除"
+  },
+  "changeRemoved": {
+    "message": "変更を解除しました。"
+  },
+  "resetPage": {
+    "message": "このページの変更をリセット"
+  },
+  "resetConfirmHeading": {
+    "message": "次の変更を削除します"
+  },
+  "resetScopeWarning": {
+    "message": "サイト全体・パス配下のルールは他のページにも影響します。"
+  },
+  "changesReset": {
+    "message": "変更をリセットしました。"
+  },
+  "back": {
+    "message": "戻る"
+  },
+  "extensionName": {
+    "message": "WebRetune"
+  },
+  "extensionDescription": {
+    "message": "Webページの幅・余白・配置を、自分の使いやすい形に。設定は端末内に保存します。"
+  },
+  "popupHeadlineOne": {
+    "message": "いつものページを、"
+  },
+  "popupHeadlineTwo": {
+    "message": "使いやすい形に。"
+  },
+  "popupIntroOne": {
+    "message": "幅を広げる。余白を詰める。"
+  },
+  "popupIntroTwo": {
+    "message": "自分に合うレイアウトを、ドラッグで。"
+  },
+  "checking": {
+    "message": "確認中…"
+  },
+  "loadingSaved": {
+    "message": "保存済みの変更を読み込み中"
+  },
+  "editLayout": {
+    "message": "レイアウトを編集"
+  },
+  "siteEnabled": {
+    "message": "このサイトで有効"
+  },
+  "autoHelp": {
+    "message": "許可したサイトだけで、次回から変更を復元します。"
+  },
+  "manageChanges": {
+    "message": "保存した変更を管理 ↗"
+  },
+  "privacyShort": {
+    "message": "アカウント不要 · 端末内に保存 · 外部送信なし"
+  },
+  "optionsTitle": {
+    "message": "保存した変更 · WebRetune"
+  },
+  "workspace": {
+    "message": "マイワークスペース"
+  },
+  "savedLayouts": {
+    "message": "保存したレイアウト"
+  },
+  "optionsHeadline": {
+    "message": "自分の使いやすさを、ここに。"
+  },
+  "optionsIntro": {
+    "message": "サイトごとの変更を管理。いつでも元のレイアウトに戻せます。"
+  },
+  "filterSites": {
+    "message": "サイトで絞り込む"
+  },
+  "privacyLong": {
+    "message": "ルールはこの端末だけに保存されます。本文・入力内容・Cookie・認証情報を保存したり外部へ送信したりしません。"
+  },
+  "privacyScope": {
+    "message": "保存するのはURLのorigin・パス、要素の識別子、レイアウト変更です。クエリ・#以降は適用範囲に含めません。再選択は対象ページの「レイアウトを編集」→「保存済み」から行えます。"
+  },
+  "language": {
+    "message": "言語"
+  },
+  "languageAuto": {
+    "message": "Chromeの設定"
+  },
+  "languageJa": {
+    "message": "日本語"
+  },
+  "languageEn": {
+    "message": "English"
+  },
+  "languageChanged": {
+    "message": "表示言語を変更しました。操作中のプレビューは取り消しました。"
+  },
+  "invalidLanguage": {
+    "message": "対応していない言語です。"
+  },
+  "summaryCount": {
+    "message": "保存済み $1件"
+  },
+  "summaryIssues": {
+    "message": " · 対象の再選択が必要 $1件"
+  },
+  "scopeForTarget": {
+    "message": "$1 の保存範囲"
+  },
+  "changeScopeTo": {
+    "message": "$1に変更する"
+  },
+  "removeChangesConfirm": {
+    "message": "$1件の変更を解除します。ほかの変更は保持されます。"
+  },
+  "resizeMismatch": {
+    "message": "指定した寸法になりませんでした（目標 $1px / 実際 $2px）。親要素やFlexの最小幅を確認してください。"
+  },
+  "elementDimensions": {
+    "message": "$1 × $2 px · 親: $3"
+  },
+  "applyDimension": {
+    "message": "$1を適用"
+  },
+  "spacingLabel": {
+    "message": "$1・$2"
+  },
+  "spacingInputLabel": {
+    "message": "$1の余白・$2"
+  },
+  "spacingSliderLabel": {
+    "message": "$1の余白・$2 スライダー"
+  },
+  "approveConstraint": {
+    "message": "$1の制限変更を承認"
+  },
+  "constraintPending": {
+    "message": "制限の確認が必要 · $1px"
+  },
+  "deleteCount": {
+    "message": "$1件を削除する"
+  },
+  "layoutInspector": {
+    "message": "レイアウトインスペクター"
+  },
+  "dragBoth": {
+    "message": "幅と高さをドラッグ"
+  },
+  "resizeHelp": {
+    "message": "右辺で幅、下辺で高さ、右下の角で両方を変更できます。Escでキャンセル。"
+  }
+}

@@ -1,0 +1,596 @@
+{
+  "applied": {
+    "message": "Applied"
+  },
+  "externalUpdate": {
+    "message": "Saved changes were updated in another tab. History has been refreshed."
+  },
+  "savingWait": {
+    "message": "Saving. Please wait before making another change."
+  },
+  "resumeFirst": {
+    "message": "Resume changes on this site first."
+  },
+  "targetRemoved": {
+    "message": "The selected element was removed."
+  },
+  "redone": {
+    "message": "Change redone."
+  },
+  "undone": {
+    "message": "Change undone."
+  },
+  "siteResumed": {
+    "message": "Changes resumed."
+  },
+  "sitePausedNotice": {
+    "message": "Changes on this site are paused."
+  },
+  "operationFailed": {
+    "message": "The operation failed."
+  },
+  "autoAllowed": {
+    "message": "Automatic restore is allowed"
+  },
+  "autoAllow": {
+    "message": "Allow automatic restore"
+  },
+  "pageUnsupported": {
+    "message": "This page cannot be edited"
+  },
+  "pageUnsupportedHelp": {
+    "message": "Open a regular http(s) web page. Chrome internal pages and other extensions cannot be edited."
+  },
+  "autoGrantedHelp": {
+    "message": "Changes will be restored on your next reload or visit. Chrome grants access to the same host across ports; layout rules still use the exact origin."
+  },
+  "autoDeniedHelp": {
+    "message": "Permission was not granted. Your changes are saved. Use Edit layout to apply them temporarily."
+  },
+  "unauthorized": {
+    "message": "This request is not authorized."
+  },
+  "usePopup": {
+    "message": "Start this action from the extension popup."
+  },
+  "unsupportedEdit": {
+    "message": "This page cannot be edited. Open a regular web page instead."
+  },
+  "actionUnavailable": {
+    "message": "This action is unavailable."
+  },
+  "invalidSite": {
+    "message": "The site address is invalid."
+  },
+  "siteConflict": {
+    "message": "Another tab changed this setting. Please try again."
+  },
+  "unknownAction": {
+    "message": "This action is not supported."
+  },
+  "allSites": {
+    "message": "All sites"
+  },
+  "noSavedLayouts": {
+    "message": "No saved changes yet. Open the extension on a web page to start editing."
+  },
+  "resumeSite": {
+    "message": "Resume this site"
+  },
+  "pauseSite": {
+    "message": "Pause this site"
+  },
+  "scopeSite": {
+    "message": "Entire site"
+  },
+  "scopePageOnly": {
+    "message": "This page only"
+  },
+  "scopePath": {
+    "message": "Path and subpages"
+  },
+  "disable": {
+    "message": "Disable"
+  },
+  "enable": {
+    "message": "Enable"
+  },
+  "scopePage": {
+    "message": "Page"
+  },
+  "scopeWarning": {
+    "message": "Changing the scope can affect other pages."
+  },
+  "pathLabel": {
+    "message": "Path to apply to"
+  },
+  "pathExample": {
+    "message": "Path to apply to (e.g. /news)"
+  },
+  "invalidPath": {
+    "message": "Start the path with / and do not include ? or #."
+  },
+  "removeGroup": {
+    "message": "Remove group"
+  },
+  "remove": {
+    "message": "Remove"
+  },
+  "confirmRemove": {
+    "message": "Confirm removal"
+  },
+  "unsafeLocator": {
+    "message": "This element cannot be saved reliably. Select a parent that can be uniquely identified."
+  },
+  "invalidLocatorStatus": {
+    "message": "Invalid element locator"
+  },
+  "missingTargetStatus": {
+    "message": "Element not found"
+  },
+  "ambiguousTargetStatus": {
+    "message": "Multiple matches — select again"
+  },
+  "changedStructureStatus": {
+    "message": "Structure changed — select again"
+  },
+  "changedGroupStatus": {
+    "message": "Sibling group changed — select again"
+  },
+  "unsupportedElement": {
+    "message": "This type of element cannot be edited. Select its parent container."
+  },
+  "unsupportedLayout": {
+    "message": "This layout cannot be resized yet. Select a block or a simple flex item."
+  },
+  "unsupportedFlex": {
+    "message": "Wrapped, reversed, and vertical flex layouts are not supported yet."
+  },
+  "unsupportedTransform": {
+    "message": "Transforms, vertical text, and right-to-left layouts are not supported yet."
+  },
+  "invalidDimensions": {
+    "message": "Enter a size between 24 and 20,000 px."
+  },
+  "removedCancel": {
+    "message": "The element was removed, so the change was canceled."
+  },
+  "scrollCancel": {
+    "message": "The change was canceled because it would add horizontal scrolling to the page."
+  },
+  "heightCancel": {
+    "message": "The height would overflow its content. The change was canceled; try adjusting spacing instead."
+  },
+  "reorderFlexOnly": {
+    "message": "Reordering is available for simple flex items with the same parent."
+  },
+  "reorderUnsupported": {
+    "message": "This group cannot be reordered. Only simple, non-interactive content is supported."
+  },
+  "complexOrder": {
+    "message": "The existing order is too complex to change safely."
+  },
+  "rpcUnavailable": {
+    "message": "Could not connect to the extension. Reload the page and try again."
+  },
+  "invalidScope": {
+    "message": "The saved scope is invalid."
+  },
+  "invalidLocator": {
+    "message": "The element locator is invalid."
+  },
+  "invalidSiblingGroup": {
+    "message": "The sibling group record is invalid."
+  },
+  "invalidChange": {
+    "message": "The change data is invalid."
+  },
+  "unsupportedSchema": {
+    "message": "This saved data format is not supported. Changes have been stopped to protect your data."
+  },
+  "inconsistentState": {
+    "message": "The saved data is inconsistent."
+  },
+  "transactionConflict": {
+    "message": "Another tab made a change. The latest state has been loaded. Review it and try again."
+  },
+  "transactionTooLarge": {
+    "message": "This operation includes too many changes."
+  },
+  "duplicateId": {
+    "message": "Duplicate change IDs were found."
+  },
+  "crossOriginChange": {
+    "message": "Changes for another site cannot be edited here."
+  },
+  "staleChange": {
+    "message": "The selected change has been updated."
+  },
+  "editorToolbar": {
+    "message": "Layout editor"
+  },
+  "select": {
+    "message": "Select"
+  },
+  "saved": {
+    "message": "Saved changes"
+  },
+  "pause": {
+    "message": "Pause"
+  },
+  "done": {
+    "message": "Done"
+  },
+  "undo": {
+    "message": "Undo"
+  },
+  "redo": {
+    "message": "Redo"
+  },
+  "editorPanel": {
+    "message": "Editor panel"
+  },
+  "editorHeading": {
+    "message": "Make the layout your own."
+  },
+  "movePanel": {
+    "message": "Move panel to the other side"
+  },
+  "collapsePanel": {
+    "message": "Collapse panel"
+  },
+  "dragWidth": {
+    "message": "Drag to resize width"
+  },
+  "dragHeight": {
+    "message": "Drag to resize height"
+  },
+  "dragReorder": {
+    "message": "Drag to reorder"
+  },
+  "editorOperationFailed": {
+    "message": "The action failed."
+  },
+  "routeChanged": {
+    "message": "The page changed, so the selection was cleared."
+  },
+  "selectedRemoved": {
+    "message": "The selected element was removed."
+  },
+  "noSelection": {
+    "message": "No selection"
+  },
+  "resume": {
+    "message": "Resume"
+  },
+  "sitePaused": {
+    "message": "Changes on this site are paused."
+  },
+  "resumeChanges": {
+    "message": "Resume changes"
+  },
+  "pickReplacement": {
+    "message": "Click the new target"
+  },
+  "pickElement": {
+    "message": "Click what you want to change"
+  },
+  "rebindHelp": {
+    "message": "After selecting an element, click Bind to this element."
+  },
+  "pickHelp": {
+    "message": "Select content or a sidebar, then drag an edge to adjust its size."
+  },
+  "keyboardHelp": {
+    "message": "Esc to clear selection or exit / Cmd or Ctrl + Z to undo"
+  },
+  "selectParent": {
+    "message": "↑ Select parent"
+  },
+  "selectChild": {
+    "message": "↓ Select child"
+  },
+  "rebindTarget": {
+    "message": "Bind to this element"
+  },
+  "rebindLayoutMismatch": {
+    "message": "Select an element with the same parent layout type as the original."
+  },
+  "targetUpdated": {
+    "message": "The target was updated."
+  },
+  "saveScopeLabel": {
+    "message": "Scope of this change"
+  },
+  "scopeThisPath": {
+    "message": "This path and subpages"
+  },
+  "scopeThisSite": {
+    "message": "This entire site"
+  },
+  "saveScopeHeading": {
+    "message": "Save changes for"
+  },
+  "queryHashHelp": {
+    "message": "URL query strings and fragments are not distinguished."
+  },
+  "width": {
+    "message": "Width"
+  },
+  "height": {
+    "message": "Height"
+  },
+  "apply": {
+    "message": "Apply"
+  },
+  "adjustSpacing": {
+    "message": "Adjust spacing"
+  },
+  "padding": {
+    "message": "Padding"
+  },
+  "margin": {
+    "message": "Margin"
+  },
+  "top": {
+    "message": "Top"
+  },
+  "right": {
+    "message": "Right"
+  },
+  "bottom": {
+    "message": "Bottom"
+  },
+  "left": {
+    "message": "Left"
+  },
+  "autoMarginHelp": {
+    "message": "Replacing an auto margin with a number can change alignment."
+  },
+  "hide": {
+    "message": "Hide element"
+  },
+  "cannotHide": {
+    "message": "This element cannot be hidden."
+  },
+  "hiddenNotice": {
+    "message": "Element hidden. Restore it from Saved changes."
+  },
+  "moveEarlier": {
+    "message": "← Move earlier"
+  },
+  "moveLater": {
+    "message": "Move later →"
+  },
+  "reorderWarning": {
+    "message": "Reordering only changes the visual order. Reading and Tab order stay the same."
+  },
+  "localSaveHelp": {
+    "message": "Each completed change is saved on this device."
+  },
+  "constraintHelp": {
+    "message": "There are size limits you can change. Changing a parent also affects the content inside it."
+  },
+  "target": {
+    "message": "Target"
+  },
+  "parentElement": {
+    "message": "Parent element"
+  },
+  "showTarget": {
+    "message": "Show target"
+  },
+  "applyApproved": {
+    "message": "Apply approved changes"
+  },
+  "approveAllHelp": {
+    "message": "Review and check all required limit changes before applying them."
+  },
+  "constraintsSaved": {
+    "message": "Limit changes and resizing were saved."
+  },
+  "cancel": {
+    "message": "Cancel"
+  },
+  "changeSaved": {
+    "message": "Change saved."
+  },
+  "invalidSpacing": {
+    "message": "The spacing value is out of range."
+  },
+  "unsafeSpacing": {
+    "message": "This spacing could not be applied safely."
+  },
+  "spacingSaved": {
+    "message": "Spacing saved."
+  },
+  "reorderGroupChanged": {
+    "message": "The group changed while reordering."
+  },
+  "orderSaved": {
+    "message": "Visual order saved."
+  },
+  "contextChanged": {
+    "message": "The page or saved state changed, so the action was canceled."
+  },
+  "groupChangedCancel": {
+    "message": "The group changed, so the action was canceled."
+  },
+  "dragOrderWarning": {
+    "message": "Only the visual order will change. Reading and Tab order stay the same."
+  },
+  "operationCanceled": {
+    "message": "Action canceled."
+  },
+  "pageChanges": {
+    "message": "Changes for this page"
+  },
+  "noPageChanges": {
+    "message": "No saved changes."
+  },
+  "sitePausedStatus": {
+    "message": "Site paused"
+  },
+  "pendingStatus": {
+    "message": "Pending"
+  },
+  "disabledStatus": {
+    "message": "Disabled"
+  },
+  "reselect": {
+    "message": "Select again"
+  },
+  "removeGroupShort": {
+    "message": "Remove group"
+  },
+  "changeRemoved": {
+    "message": "Change removed."
+  },
+  "resetPage": {
+    "message": "Reset changes for this page"
+  },
+  "resetConfirmHeading": {
+    "message": "Remove the following changes"
+  },
+  "resetScopeWarning": {
+    "message": "Site-wide and path rules also affect other pages."
+  },
+  "changesReset": {
+    "message": "Changes reset."
+  },
+  "back": {
+    "message": "Back"
+  },
+  "extensionName": {
+    "message": "WebRetune"
+  },
+  "extensionDescription": {
+    "message": "Adjust the width, spacing, and layout of websites to suit you. Settings stay on your device."
+  },
+  "popupHeadlineOne": {
+    "message": "Make everyday pages"
+  },
+  "popupHeadlineTwo": {
+    "message": "work for you."
+  },
+  "popupIntroOne": {
+    "message": "Widen content. Reduce spacing."
+  },
+  "popupIntroTwo": {
+    "message": "Drag your way to a better layout."
+  },
+  "checking": {
+    "message": "Checking…"
+  },
+  "loadingSaved": {
+    "message": "Loading saved changes…"
+  },
+  "editLayout": {
+    "message": "Edit layout"
+  },
+  "siteEnabled": {
+    "message": "Enabled on this site"
+  },
+  "autoHelp": {
+    "message": "Restore changes on your next visit, only on sites you allow."
+  },
+  "manageChanges": {
+    "message": "Manage saved changes ↗"
+  },
+  "privacyShort": {
+    "message": "No account · Saved locally · No external requests"
+  },
+  "optionsTitle": {
+    "message": "Saved changes · WebRetune"
+  },
+  "workspace": {
+    "message": "MY WORKSPACE"
+  },
+  "savedLayouts": {
+    "message": "SAVED LAYOUTS"
+  },
+  "optionsHeadline": {
+    "message": "Your layouts. Your workspace."
+  },
+  "optionsIntro": {
+    "message": "Manage changes for each site and return to the original layout anytime."
+  },
+  "filterSites": {
+    "message": "Filter by site"
+  },
+  "privacyLong": {
+    "message": "Rules stay on this device. Page text, form values, cookies, and credentials are never collected or sent elsewhere."
+  },
+  "privacyScope": {
+    "message": "Only the URL origin and path, element identifiers, and layout changes are saved. Query strings and fragments are excluded. To reselect a target, open Edit layout, then Saved changes on that page."
+  },
+  "language": {
+    "message": "Language"
+  },
+  "languageAuto": {
+    "message": "Browser default"
+  },
+  "languageJa": {
+    "message": "日本語"
+  },
+  "languageEn": {
+    "message": "English"
+  },
+  "languageChanged": {
+    "message": "Display language changed. Any unfinished preview was canceled."
+  },
+  "invalidLanguage": {
+    "message": "This language is not supported."
+  },
+  "summaryCount": {
+    "message": "Saved: $1"
+  },
+  "summaryIssues": {
+    "message": " · Needs re-selection: $1"
+  },
+  "scopeForTarget": {
+    "message": "Scope for $1"
+  },
+  "changeScopeTo": {
+    "message": "Change to $1"
+  },
+  "removeChangesConfirm": {
+    "message": "Changes to remove: $1. Other changes will be kept."
+  },
+  "resizeMismatch": {
+    "message": "The requested size could not be reached (target: $1 px; actual: $2 px). Check parent constraints and flex minimum sizes."
+  },
+  "elementDimensions": {
+    "message": "$1 × $2 px · Parent: $3"
+  },
+  "applyDimension": {
+    "message": "Apply $1"
+  },
+  "spacingLabel": {
+    "message": "$1 · $2"
+  },
+  "spacingInputLabel": {
+    "message": "$1 · $2"
+  },
+  "spacingSliderLabel": {
+    "message": "$1 · $2 slider"
+  },
+  "approveConstraint": {
+    "message": "Approve limit change for $1"
+  },
+  "constraintPending": {
+    "message": "Review limits · $1 px"
+  },
+  "deleteCount": {
+    "message": "Delete selected ($1)"
+  },
+  "layoutInspector": {
+    "message": "LAYOUT INSPECTOR"
+  },
+  "dragBoth": {
+    "message": "Drag to resize width and height"
+  },
+  "resizeHelp": {
+    "message": "Drag the right edge for width, the bottom edge for height, or the corner for both. Esc cancels."
+  }
+}
